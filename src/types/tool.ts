@@ -28,6 +28,8 @@ export interface ToolMeta {
   isNew?: boolean;
   /** 可能包含密钥、令牌等敏感输入，不自动保存草稿。 */
   sensitive?: boolean;
+  /** 调试数据会作为请求发往用户指定的服务。 */
+  connectsToServer?: boolean;
   /** 工具自行管理草稿存储（如 Markdown 编辑器）。 */
   customDraft?: boolean;
 }

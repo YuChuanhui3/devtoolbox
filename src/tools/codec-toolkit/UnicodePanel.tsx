@@ -31,7 +31,7 @@ export function UnicodePanel({ value, onValueChange, active }: CodecPanelProps) 
       inputLabel={isEncode ? { zh: '原始文本', en: 'Raw text' } : { zh: 'Unicode 转义文本', en: 'Unicode-escaped text' }}
       outputLabel={isEncode ? { zh: 'Unicode 转义结果', en: 'Unicode escapes' } : { zh: '还原文本', en: 'Restored text' }}
       inputPlaceholder={
-        isEncode ? { zh: '输入中文或 Emoji，例如 你好 👋', en: 'Enter text or emoji, e.g. 你好 👋' } : { zh: '粘贴 \\u4f60\\u597d 形式的转义文本', en: 'Paste escaped text in \\u4f60\\u597d form' }
+        isEncode ? { zh: '输入 ASCII、中文或 Emoji，例如 Hello，你好 👋', en: 'Enter ASCII, Chinese, or emoji, e.g. Hello, 你好 👋' } : { zh: '粘贴 \\u4f60\\u597d 形式的转义文本', en: 'Paste escaped text in \\u4f60\\u597d form' }
       }
       outputFilename={isEncode ? 'unicode.txt' : 'decoded.txt'}
       successMessage={isEncode ? { zh: '编码完成', en: 'Encoded' } : { zh: '解码完成', en: 'Decoded' }}

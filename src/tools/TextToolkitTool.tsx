@@ -14,6 +14,7 @@ import { useDraftAutosave } from '@/hooks/useDraftAutosave';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useToolkitMode } from '@/hooks/useToolkitMode';
 import { LazyPanel } from '@/components/tool/LazyPanel';
+import { UnicodePanel } from './codec-toolkit/UnicodePanel';
 import { CasePanel } from './text-toolkit/CasePanel';
 import { DedupePanel } from './text-toolkit/DedupePanel';
 import { DiffPanel } from './text-toolkit/DiffPanel';
@@ -22,9 +23,9 @@ import { OccurrencePanel } from './text-toolkit/OccurrencePanel';
 import { SortPanel } from './text-toolkit/SortPanel';
 import { WordCountPanel } from './text-toolkit/WordCountPanel';
 
-type TextMode = 'count' | 'occurrence' | 'sort' | 'dedupe' | 'case' | 'multiline' | 'diff';
+type TextMode = 'count' | 'occurrence' | 'sort' | 'dedupe' | 'case' | 'multiline' | 'diff' | 'unicode';
 
-const MODES: TextMode[] = ['count', 'occurrence', 'sort', 'dedupe', 'case', 'multiline', 'diff'];
+const MODES: TextMode[] = ['count', 'occurrence', 'sort', 'dedupe', 'case', 'multiline', 'diff', 'unicode'];
 
 interface ToolkitDraft {
   input: string;
@@ -122,6 +123,10 @@ export default function TextToolkitTool() {
             label: t({ zh: '文本对比', en: 'Diff' }),
             icon: <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />,
           },
+          {
+            value: 'unicode',
+            label: t({ zh: 'Unicode 编解码', en: 'Unicode Codec' }),
+          },
         ]}
       />
 
@@ -152,10 +157,14 @@ export default function TextToolkitTool() {
         />
       </LazyPanel>
 
+      <LazyPanel active={mode === 'unicode'}>
+        <UnicodePanel {...sharedProps} active={mode === 'unicode'} />
+      </LazyPanel>
+
       <p className="text-center text-[11px] leading-5 text-ink-3">
         {t({
-          zh: '七项文本处理共享同一份输入：粘贴一次，点选类型即可查看统计、排序、去重、改名、多行处理与对比结果 · 仅「文本对比」需要第二段输入',
-          en: 'All seven text tools share one input: paste once, then pick a mode to see counts, sorting, dedupe, casing, line processing and diffs · only Diff needs a second block',
+          zh: '各项文本工具共享同一份输入 · 「文本对比」可再输入一段文本',
+          en: 'All text tools share one input · Diff accepts a second block of text',
         })}
       </p>
     </div>

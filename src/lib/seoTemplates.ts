@@ -14,8 +14,8 @@ export const toolSeoTitle = (tool: ToolMeta): L10n => {
 };
 
 export const toolSeoDescription = (tool: ToolMeta): L10n => ({
-  zh: `${toolSeoTitle(tool).zh}：${dropPeriod(tool.description)}。纯浏览器本地处理，数据不上传，无需注册。`,
-  en: `${toolSeoTitle(tool).en}: ${dropPeriod(tool.descriptionEn ?? tool.description)}. Runs 100% locally in your browser, no uploads, no sign-up.`,
+  zh: `${toolSeoTitle(tool).zh}：${dropPeriod(tool.description)}。${tool.connectsToServer ? '浏览器直连目标服务。' : '纯浏览器本地处理，数据不上传，无需注册。'}`,
+  en: `${toolSeoTitle(tool).en}: ${dropPeriod(tool.descriptionEn ?? tool.description)}. ${tool.connectsToServer ? 'Connects directly from your browser.' : 'Runs 100% locally in your browser, no uploads, no sign-up.'}`,
 });
 
 export const toolSeoKeywords = (tool: ToolMeta): L10n => {
@@ -28,6 +28,12 @@ export const toolSeoKeywords = (tool: ToolMeta): L10n => {
 
 /** 「关于此工具」可见简介句（UI 与预渲染 shell 共用措辞）。 */
 export const toolSeoIntro = (tool: ToolMeta): L10n => {
+  if (tool.connectsToServer) {
+    return {
+      zh: '调试请求由浏览器直接发往你指定的服务。跨域连接需要服务端允许本站来源。',
+      en: 'Your browser sends debugging requests directly to the server you specify. Cross-origin requests require the server to allow this origin.',
+    };
+  }
   const aliases = (tool.aliases ?? []).slice(0, 5);
   return {
     zh: aliases.length
