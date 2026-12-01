@@ -16,8 +16,8 @@ export const CATEGORIES: CategoryMeta[] = [
     name: { zh: '开发调试', en: 'Developer Utilities' },
     shortName: { zh: '开发调试', en: 'Developer' },
     description: {
-      zh: '时间戳、UUID、正则、进制、HTTP 参考、Cron 与文本对比等开发辅助能力。',
-      en: 'Helpers for daily development: timestamps, UUID, regex, radix, HTTP references, cron and text diff.',
+      zh: '时间戳、UUID、正则、进制、HTTP 参考、Cron 与文本对比和 CSS / SVG 生成等开发辅助能力。',
+      en: 'Helpers for daily development: timestamps, UUID, regex, radix, HTTP references, cron, text diff, and CSS / SVG generators.',
     },
     icon: 'Terminal',
   },
@@ -36,8 +36,8 @@ export const CATEGORIES: CategoryMeta[] = [
     name: { zh: '图像处理', en: 'Image Tools' },
     shortName: { zh: '图像处理', en: 'Image' },
     description: {
-      zh: '浏览器本地完成图片压缩与 JPG / PNG / WebP 格式转换，文件不上传。',
-      en: 'Compress and convert JPG / PNG / WebP entirely in the browser — files never leave your device.',
+      zh: '浏览器本地完成图片压缩与 JPG / PNG / WebP 格式转换及字符画生成，文件不上传。',
+      en: 'Compress and convert JPG / PNG / WebP entirely in the browser — files never leave your device. Also includes an ASCII art generator.',
     },
     icon: 'Image',
   },
@@ -56,8 +56,8 @@ export const CATEGORIES: CategoryMeta[] = [
     name: { zh: '文本与 Markdown', en: 'Text & Markdown' },
     shortName: { zh: '文本与 Markdown', en: 'Text & MD' },
     description: {
-      zh: '去重、排序、大小写、字数统计、多行编辑与 HTML 清理，以及 Markdown 实时渲染导出。',
-      en: 'Dedupe, sort, change case, count words, edit multiline text, clean HTML, and render / export Markdown live.',
+      zh: '去重、排序、大小写、字数统计、多行编辑与 HTML 清理，以及 Markdown 实时渲染导出与 Mermaid 图表编辑。',
+      en: 'Dedupe, sort, change case, count words, edit multiline text, clean HTML, and render / export Markdown live, and edit Mermaid diagrams.',
     },
     icon: 'Type',
   },];

@@ -1,3 +1,5 @@
+import { MarkdownHtmlSegment, MermaidBlock } from '@/components/tool/MermaidPreview';
+import { embedMermaidDiagrams } from '@/lib/mermaid';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Columns2, Download, Eye, Pencil, ShieldCheck } from 'lucide-react';
 import { Panel } from '@/components/ui/Panel';
@@ -202,6 +204,9 @@ export default function MarkdownTool() {
       case 'code':
         insertBlock(CODE_BLOCK);
         break;
+      case 'mermaid':
+        insertBlock('```mermaid\nflowchart TD\n  A[Start] --> B[Done]\n```');
+        break;
       case 'table':
         insertBlock(TABLE_BLOCK);
         break;
@@ -260,14 +265,15 @@ export default function MarkdownTool() {
   });
 
   const copyHtml = async () => {
-    const ok = await copyText(renderMarkdown(content));
+    const ok = await copyText(await embedMermaidDiagrams(renderMarkdown(content)));
     toast[ok ? 'success' : 'error'](
       ok ? t({ zh: '已复制渲染后的 HTML', en: 'Rendered HTML copied' }) : t({ zh: '复制失败，请重试', en: 'Copy failed. Try again.' }),
     );
   };
 
-  const downloadHtml = () => {
-    downloadText('document.html', renderMarkdownDocument(content), 'text/html;charset=utf-8');
+  const downloadHtml = async () => {
+    const html = await embedMermaidDiagrams(renderMarkdownDocument(content));
+    downloadText('document.html', html, 'text/html;charset=utf-8');
     toast.success(t({ zh: '已开始下载 .html', en: 'Download of .html started' }));
   };
 
@@ -328,7 +334,7 @@ export default function MarkdownTool() {
             {t({ zh: '复制 HTML', en: 'Copy HTML' })}
           </Button>
           <DownloadButton filename="document.md" content={content} mime="text/markdown;charset=utf-8" label={{ zh: '下载 .md', en: 'Download .md' }} />
-          <Button variant="secondary" size="sm" onClick={downloadHtml}>
+          <Button variant="secondary" size="sm" onClick={() => void downloadHtml()}>
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             {t({ zh: '下载 .html', en: 'Download .html' })}
           </Button>
@@ -404,7 +410,9 @@ export default function MarkdownTool() {
             {segments.length > 0 ? (
               <div ref={previewRef} className="md-body code-scroll h-full overflow-y-auto p-5 sm:p-6">
                 {segments.map((segment, index) =>
-                  segment.kind === 'code' ? (
+                  segment.kind === 'code' && segment.language.toLowerCase() === 'mermaid' ? (
+                    <MermaidBlock key={index} source={segment.code} />
+                  ) : segment.kind === 'code' ? (
                     <MarkdownCodeBlock
                       key={index}
                       code={segment.code}
@@ -415,7 +423,7 @@ export default function MarkdownTool() {
                       }
                     />
                   ) : (
-                    <div key={index} className="md-segment" dangerouslySetInnerHTML={{ __html: segment.html }} />
+                    <MarkdownHtmlSegment key={index} html={segment.html} />
                   ),
                 )}
               </div>

@@ -1,6 +1,7 @@
 import {
   Bold,
   Code2,
+  GitFork,
   Heading1,
   Heading2,
   Heading3,
@@ -27,6 +28,7 @@ export type MarkdownAction =
   | 'link'
   | 'image'
   | 'code'
+  | 'mermaid'
   | 'table'
   | 'list'
   | 'quote'
@@ -42,6 +44,7 @@ const ACTIONS: Array<{ action: MarkdownAction; label: L10n; icon: typeof Bold }>
   { action: 'link', label: { zh: '插入链接', en: 'Insert link' }, icon: LinkIcon },
   { action: 'image', label: { zh: '插入图片', en: 'Insert image' }, icon: ImageIcon },
   { action: 'code', label: { zh: '插入代码块', en: 'Insert code block' }, icon: Code2 },
+  { action: 'mermaid', label: { zh: '插入 Mermaid 图表', en: 'Insert Mermaid diagram' }, icon: GitFork },
   { action: 'table', label: { zh: '插入表格', en: 'Insert table' }, icon: Table },
   { action: 'list', label: { zh: '无序列表', en: 'Bulleted list' }, icon: List },
   { action: 'quote', label: { zh: '引用', en: 'Blockquote' }, icon: Quote },
@@ -54,7 +57,7 @@ export function MarkdownToolbar({ onAction }: { onAction: (action: MarkdownActio
     <div className="flex items-center gap-0.5 overflow-x-auto no-scrollbar">
       {ACTIONS.map((item, index) => {
         const Icon = item.icon;
-        const showDivider = index === 3 || index === 6 || index === 8 || index === 11;
+        const showDivider = index === 3 || index === 6 || index === 8 || index === 12;
         return (
           <span key={item.action} className="flex items-center">
             {showDivider ? <span className="mx-0.5 h-5 w-px shrink-0 bg-line" /> : null}

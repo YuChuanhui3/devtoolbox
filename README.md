@@ -2,12 +2,12 @@
 
 [![Deploy to GitHub Pages](https://github.com/YuChuanhui3/devtoolbox/actions/workflows/deploy.yml/badge.svg)](https://github.com/YuChuanhui3/devtoolbox/actions/workflows/deploy.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
-![Tools](https://img.shields.io/badge/tools-32-blue)
+![Tools](https://img.shields.io/badge/tools-34-blue)
 ![PRs%20Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)
 
 **Live site: <https://YuChuanhui3.github.io/devtoolbox/>**
 
-DevToolbox is a free, open-source online toolbox for developers: **31 browser-based tools** for JSON formatting, encoding & encryption, hashing, regex testing, image compression, QR codes, timestamps, UUIDs, Markdown, local file transfer and more. Conversion and file content stay on your devices. No account, no required backend, no analytics scripts; the optional LAN pairing service relays only WebRTC setup messages. The interface is fully bilingual (English / 中文) with instant switching.
+DevToolbox is a free, open-source online toolbox for developers: **34 tool pages** for JSON formatting, encoding & encryption, hashing, regex testing, image compression, QR codes, timestamps, UUIDs, Markdown, local file transfer and more. Conversion and file content stay on your devices. No account, no required backend, no analytics scripts; the optional LAN pairing service relays only WebRTC setup messages. The interface is fully bilingual (English / 中文) with instant switching.
 
 ## Why DevToolbox
 
@@ -17,17 +17,17 @@ DevToolbox is a free, open-source online toolbox for developers: **31 browser-ba
 - **Peer-to-peer LAN file transfer** — WebRTC DataChannel file/transfer between phone and desktop on the same Wi-Fi, no server in between.
 - **Built for daily use** — global search (`⌘/Ctrl + K`), favorites, recent tools, auto-saved drafts, light/dark/system theme, per-tool code splitting.
 
-## Tool Categories (32 pages)
+## Tool Categories (34 pages)
 
 | Category | Count | Representative tools |
 |---|---|---|
 | Encoding & Encryption 编码加密 | 3 | Codec Toolkit (Base64/URL/Unicode/Hex/JS-escape/Base32-62/Gzip/Morse on one shared input), Hash & Password Toolkit (MD5/SHA, bcrypt/scrypt, htpasswd), Cipher Toolkit (AES, DES/3DES/RC4, RSA, JWT) |
-| Developer Utilities 开发调试 | 12 | Developer Reference handbook (status codes/headers/methods/ports/MIME/Linux/MQTT), Random Toolkit (UUID/number/password), Regex Toolkit, Link Parser Toolkit (vmess/thunder/magnet/Type7), Dev Calc Toolkit (radix/size/CRC/PPI), Code Formatter Toolkit, Identity Generator, plus timestamp, URL parser, color, cron, diff, SSL cert, API Workbench (collections and environments, parameter table, GraphQL and multipart, OAuth 2.0, scripts and test assertions, WebSocket and SSE, OpenAPI / Postman / HAR exchange, code generation, local mock, load test), curl-to-code, text & code diff toolkit |
-| Data Formats 数据格式 | 2 | JSON Toolkit (format/minify/validate + JSONPath query + Schema + structural diff + nine-format converter JSON/XML/YAML/CSV/NDJSON/Markdown/SQL/Properties/Query with batch file conversion, all on one shared input), JSON to Java/TS/Go entities |
-| Network Tools 网络工具 | 8 | IP Toolkit (egress IP, geo lookup, subnet mask, IP↔number, random IP/MAC), Site Diagnosis Toolkit (DNS/NS/links/SEO/headers/WebCheck on one shared URL), UA Toolkit, Webmaster Toolkit (robots.txt + shields badge), Browser Toolkit (env info + cookies), API Workbench (including curl to code), File Transfer Toolkit (LAN WebRTC drop, phone-as-QR-scanner, air-gapped QR send / receive / salvage) |
-| Image Tools 图像处理 | 4 | Image compressor, format converter (JPG/PNG/WebP), image ↔ Base64, QR code generator |
+| Developer Utilities 开发调试 | 13 | Frontend Design Toolkit (radius, gradient, clip path, divider, neumorphism), Developer Reference handbook (status codes/headers/methods/ports/MIME/Linux/MQTT), Random Toolkit (UUID/number/password), Regex Toolkit, Link Parser Toolkit (vmess/thunder/magnet/Type7), Dev Calc Toolkit (radix/size/CRC/PPI), Code Formatter Toolkit, Identity Generator, plus timestamp, URL parser, color, cron, diff, SSL cert, API Workbench (collections and environments, parameter table, GraphQL and multipart, OAuth 2.0, scripts and test assertions, WebSocket and SSE, OpenAPI / Postman / HAR exchange, code generation, local mock, load test), curl-to-code, text & code diff toolkit |
+| Data Formats 数据格式 | 1 | JSON Toolkit (format/minify/validate + JSONPath query + Schema + structural diff + nine-format converter JSON/XML/YAML/CSV/NDJSON/Markdown/SQL/Properties/Query with batch file conversion, all on one shared input), JSON to Java/TS/Go entities |
+| Network Tools 网络工具 | 9 | IP Toolkit (egress IP, geo lookup, subnet mask, IP↔number, random IP/MAC), Site Diagnosis Toolkit (DNS/NS/links/SEO/headers/WebCheck on one shared URL), UA Toolkit, Webmaster Toolkit (robots.txt + shields badge), Browser Toolkit (env info + cookies), API Workbench (including curl to code), File Transfer Toolkit (LAN WebRTC drop, phone-as-QR-scanner, air-gapped QR send / receive / salvage) |
+| Image Tools 图像处理 | 5 | Image compressor, format converter (JPG/PNG/WebP), image ↔ Base64, image to ASCII, QR code generator |
 | Text Tools 文本处理 | 1 | Text Toolkit: counter, occurrence ranking, sort, dedupe, case converter, multi-line processor, diff |
-| Markdown | 1 | Live Markdown editor with split view, syntax highlighting, DOMPurify-sanitized preview, export `.md` / `.html` |
+| Markdown & Mermaid | 2 | Live Markdown editor with Mermaid support, plus a Mermaid editor with templates and MMD / SVG / PNG export |
 
 Full tool lists per category are in the [中文说明](#中文说明) section below and on the live site.
 
@@ -64,14 +64,14 @@ Distributed under the **MIT License**. See [LICENSE](./LICENSE).
 
 # 中文说明
 
-一个纯前端、本地优先的开发者在线工具箱。覆盖编码加密、开发调试、Markdown、数据格式、图像处理、网络工具与文本处理，共 **32 个高频工具箱**。分类与分类内工具均按名称拼音首字母自动排序。界面支持中文 / English 双语切换。
+一个纯前端、本地优先的开发者在线工具箱。覆盖编码加密、开发调试、Markdown、数据格式、图像处理、网络工具与文本处理，共 **34 个高频工具箱**。分类与分类内工具均按名称拼音首字母自动排序。界面支持中文 / English 双语切换。
 
 没有账号、没有后端、没有第三方统计脚本。文本、JSON、图片等内容默认在浏览器内处理，不会上传服务器；收藏、最近使用与草稿仅保存在本机 `localStorage`。
 
 ## 功能特性
 
 - **全局搜索**：`⌘ / Ctrl + K` 唤起，支持名称、别名、标签与描述搜索，键盘上下选择、Enter 打开。
-- **中英双语**：设置或顶栏一键切换 中文 / English，即时生效无需刷新；32 个工具页、错误提示、参考数据（端口、HTTP 状态码、Linux 命令等）全量双语，搜索中英互通；选择持久化到本机并同步 `<html lang>`，非中文浏览器首次访问默认英文。
+- **中英双语**：设置或顶栏一键切换 中文 / English，即时生效无需刷新；34 个工具页、错误提示、参考数据（端口、HTTP 状态码、Linux 命令等）全量双语，搜索中英互通；选择持久化到本机并同步 `<html lang>`，非中文浏览器首次访问默认英文。
 - **工具分类**：编码加密、开发调试、Markdown、数据格式、图像处理、网络工具、文本处理七大分类，按名称拼音首字母排序。
 - **工具箱合并**：功能相似的工具已合并为工具箱页（顶部标签切换、共享输入、Keep-alive 不丢状态），42 个页面吸收原 70+ 独立工具，旧链接 `/tools/*` 自动重定向。
 - **收藏与最近使用**：收藏工具、记录最近访问，刷新后仍然保留。
@@ -93,21 +93,27 @@ Distributed under the **MIT License**. See [LICENSE](./LICENSE).
 
 编码解码工具箱（Base64、URL、Unicode、Hex、JS 转义、Base32/58/62/100、Gzip、莫斯电码，共享一份输入）、哈希与口令工具箱（MD5/SHA 摘要、Bcrypt/Scrypt、htpasswd）、加解密工具箱（AES、DES/3DES/Rabbit/RC4、RSA 密钥对与签名、JWT 解析）。
 
-### 开发调试（12）
+### 开发调试（13）
 
 开发速查手册（HTTP 状态码 / 请求头 / 方法 / 常用端口 / MIME / Linux 命令 / MQTT 七类合一）、随机生成工具箱（UUID / 随机数 / 密码）、正则工具箱（测试 + 转义）、链接解析工具箱（VMess/SS/SSR / 迅雷 / 种子磁力 / Cisco Type7）、开发换算计算工具箱（进制 / 文件大小 / CRC / PPI）、代码格式化工具箱（SQL + HTML/CSS/JS/TS/JSON/YAML/Markdown 格式化，含 HTML 实体转义与标签清理）、虚拟身份生成（银行卡 / 多国地址），以及时间戳转换、URL 地址解析、颜色转换、Cron 解析、自签名证书、API 工作台（集合与环境 / 参数表格 / GraphQL / multipart / OAuth 2.0 / 脚本与断言 / 响应多视图 / OpenAPI·Postman·HAR 等互转 / 代码生成 / Mock / 压测 / WebSocket 与 SSE）。
 
-### Markdown（1）
+前端设计工具箱包含异形圆角、CSS 渐变、CSS 裁剪、SVG 分隔线与新拟态，支持实时预览、精确数值和 HEX 输入、代码导出及配置分享。
 
-Markdown 实时渲染：编辑 / 分栏 / 预览三种模式、同步滚动、语法高亮、自动保存、复制 Markdown / HTML、下载 `.md` / `.html`、移动端编辑 / 预览切换。
+### Markdown 与 Mermaid（2）
 
-### 数据格式（2）
+Markdown 实时渲染：编辑 / 分栏 / 预览三种模式、同步滚动、语法高亮、自动保存、复制 Markdown / HTML、下载 `.md` / `.html`、移动端编辑 / 预览切换。`mermaid` 代码块可直接预览，HTML 导出会嵌入图表。
+
+Mermaid 编辑器提供示例模板、实时预览、语法错误提示和本地草稿，支持自定义主题、节点和连线配色，以及背景、文件名和 PNG 倍率。可复制 Markdown 代码块及下载 MMD、SVG、PNG。
+
+### 数据格式（1）
 
 JSON 工具箱（格式化/压缩/校验 + JSONPath 查询 + Schema 校验生成 + JSON 结构化对比 + 九种格式互转（JSON/XML/YAML/CSV/NDJSON/Markdown 表格/SQL INSERT/Properties/Query），共享同一份输入，并可拖入文件批量转换后逐个或打包下载）、JSON 转多语言实体类。
 
-### 图像处理（4）
+### 图像处理（5）
 
 二维码生成、图片 Base64 互转、图片压缩（质量 / 目标大小双模式，智能择优 WebP/JPG/PNG 输出最小结果）、图片格式转换。图片处理通过 Canvas 在本地完成，支持批量处理、并排 / 拖动对比线预览、单张 / 批量下载。
+
+图片工作台还提供黑白 ASCII 与彩色 HTML 字符画，支持本地图片和允许跨域读取的图片链接。
 
 ### 网络工具（9）
 
@@ -167,7 +173,7 @@ src/
 ├── lib/                 # 纯函数与浏览器能力封装（JSON、编码、转换、图片等）
 ├── pages/               # 首页、全部工具、分类、收藏、最近、关于、隐私
 ├── store/               # Zustand 全局状态
-├── tools/               # 32 个工具箱页组件，按工具独立分包
+├── tools/               # 34 个工具箱页组件，按工具独立分包
 └── workers/             # JSON 转代码 Web Worker
 ```
 

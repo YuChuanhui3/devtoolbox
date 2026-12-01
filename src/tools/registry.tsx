@@ -34,6 +34,8 @@ export const TOOL_COMPONENTS: Record<string, LazyExoticComponent<ComponentType>>
   'text-toolkit': lazy(() => import('./TextToolkitTool')),
 
   // Markdown
+  'design-toolkit': lazy(() => import('./DesignToolkitTool')),
+  'mermaid-editor': lazy(() => import('./MermaidTool')),
   'markdown-editor': lazy(() => import('./MarkdownTool')),
 
   // 图像处理
