@@ -21,11 +21,24 @@ const layers = {
   code: { zh: '编号', en: 'Serial number' },
 };
 
+const marks = {
+  check: { zh: '圆形对勾', en: 'Circle check' },
+  star: { zh: '圆形星标', en: 'Circle star' },
+  shield: { zh: '盾形对勾', en: 'Shield check' },
+};
+
+const seamParts = {
+  whole: { zh: '完整印章', en: 'Full stamp' },
+  left: { zh: '左半边', en: 'Left half' },
+  right: { zh: '右半边', en: 'Right half' },
+};
+
 const shapes = {
   round: { zh: '圆形', en: 'Circle' },
   oval: { zh: '椭圆', en: 'Oval' },
   square: { zh: '方形', en: 'Square' },
   rectangle: { zh: '长方形', en: 'Rectangle' },
+  strip: { zh: '扁长条', en: 'Narrow rectangle' },
   diamond: { zh: '菱形', en: 'Diamond' },
 };
 
@@ -50,22 +63,22 @@ function Range({ label, value, min = 0, max, step = 1, onChange }: {
   </label>;
 }
 
-function TextSettings({ value, onChange }: { value: TextLayer; onChange: (change: Partial<TextLayer>) => void }) {
+function TextSettings({ value, onChange, symbol }: { value: TextLayer; symbol: boolean; onChange: (change: Partial<TextLayer>) => void }) {
   const { t } = useI18n();
   return <div className="space-y-3 pt-3">
-    <Select aria-label={t({ zh: '字体', en: 'Typeface' })} wrapperClassName="w-full" size="sm" value={value.font}
+    {!symbol && <Select aria-label={t({ zh: '字体', en: 'Typeface' })} wrapperClassName="w-full" size="sm" value={value.font}
       onChange={(event) => onChange({ font: event.target.value as TextLayer['font'] })}>
       <option value="serif">{t({ zh: '宋体', en: 'Serif' })}</option>
       <option value="sans">{t({ zh: '黑体', en: 'Sans-serif' })}</option>
       <option value="brush">{t({ zh: '楷体', en: 'Brush' })}</option>
-    </Select>
+    </Select>}
     <div className="grid grid-cols-2 gap-x-4 gap-y-2">
-      <Range label={t({ zh: '字号', en: 'Font size' })} min={6} max={72} value={value.size} onChange={(size) => onChange({ size })} />
-      <Range label={t({ zh: '字距', en: 'Letter spacing' })} max={14} value={value.spacing} onChange={(spacing) => onChange({ spacing })} />
+      <Range label={t(symbol ? { zh: '图案大小', en: 'Symbol size' } : { zh: '字号', en: 'Font size' })} min={6} max={72} value={value.size} onChange={(size) => onChange({ size })} />
+      {!symbol && <Range label={t({ zh: '字距', en: 'Letter spacing' })} max={14} value={value.spacing} onChange={(spacing) => onChange({ spacing })} />}
       <Range label={t({ zh: '左右位置', en: 'Horizontal offset' })} min={-32} max={32} value={value.x} onChange={(x) => onChange({ x })} />
       <Range label={t({ zh: '上下位置', en: 'Vertical offset' })} min={-32} max={32} value={value.y} onChange={(y) => onChange({ y })} />
     </div>
-    <Checkbox checked={value.bold} onChange={(bold) => onChange({ bold })} label={t({ zh: '加粗', en: 'Bold' })} />
+    {!symbol && <Checkbox checked={value.bold} onChange={(bold) => onChange({ bold })} label={t({ zh: '加粗', en: 'Bold' })} />}
   </div>;
 }
 
@@ -87,7 +100,15 @@ export default function StampGeneratorTool() {
   const validQuick = count >= 1 && count <= 4;
   const quick = mode === 'quick';
   const current = quick ? quickStamp(validQuick ? quickText : '', quickStyles[styleIndex].style) : custom;
-  const hasContent = (Object.keys(layers) as LayerId[]).some((key) => current[key].text.trim());
+  const selectedPreset = presets.find((item) => item.id === presetId) ?? presets[0];
+  const fieldLabels = { ...layers, ...selectedPreset.fields };
+  const fieldKeys = (Object.keys(layers) as LayerId[]).filter((key) =>
+    (custom.layout !== 'name-grid' || key !== 'code') && (!custom.mark || key !== 'center'));
+  const layerLabels = custom.mark
+    ? { ...fieldLabels, center: { zh: '图案', en: 'Symbol' } }
+    : fieldLabels;
+  const adjustableKeys = custom.mark ? [...fieldKeys, 'center' as const] : fieldKeys;
+  const hasContent = current.mark || fieldKeys.some((key) => current[key].text.trim());
 
   const updateLayer = (key: LayerId, value: Partial<TextLayer>) =>
     setCustom((current) => ({ ...current, [key]: { ...current[key], ...value } }));
@@ -98,6 +119,8 @@ export default function StampGeneratorTool() {
     if (!preset) return;
     setCustom(preset.create(locale));
     setPresetId(id);
+    setActiveLayer('main');
+    setError('');
   };
 
   const exportPng = () => {
@@ -109,7 +132,7 @@ export default function StampGeneratorTool() {
       if (!ctx) throw new Error('Canvas unavailable');
       drawStamp(ctx, current, pixels);
       canvas.toBlob((blob) => {
-        if (blob) downloadBlob(`stamp-${pixels}.png`, blob);
+        if (blob) downloadBlob(quick ? `stamp-${pixels}.png` : `stamp-${presetId}-${pixels}.png`, blob);
         else setError(t({ zh: 'PNG 生成失败，请重试。', en: 'PNG export failed. Please try again.' }));
       }, 'image/png');
     } catch {
@@ -158,7 +181,10 @@ export default function StampGeneratorTool() {
             <Select aria-label={t({ zh: '印章形状', en: 'Seal shape' })} value={custom.shape} wrapperClassName="w-full"
               onChange={(event) => {
                 const shape = event.target.value as Stamp['shape'];
-                updateStamp({ shape, layout: shape === 'oval' || shape === 'round' ? 'arc' : 'stack' });
+                const layout = selectedPreset.create(locale).layout;
+                const curved = layout === 'arc' || layout === 'rows' || layout === 'script';
+                updateStamp({ shape, layout: curved && shape !== 'oval' && shape !== 'round' ? 'stack' : layout });
+                setActiveLayer('main');
               }}>
               {Object.entries(shapes).map(([id, name]) => <option key={id} value={id}>{t(name)}</option>)}
             </Select>
@@ -168,6 +194,17 @@ export default function StampGeneratorTool() {
                 className="size-7 cursor-pointer bg-transparent" />
             </label>
           </div>
+          {custom.seam && <Select aria-label={t({ zh: '骑缝导出范围', en: 'Seam export area' })}
+            value={custom.seam} wrapperClassName="w-full"
+            onChange={(event) => updateStamp({ seam: event.target.value as Stamp['seam'] })}>
+            {Object.entries(seamParts).map(([id, name]) => <option key={id} value={id}>{t(name)}</option>)}
+          </Select>}
+          {custom.mark && custom.mark !== 'fingerprint' && <Select
+            aria-label={t({ zh: '认证标志', en: 'Certification mark' })}
+            value={custom.mark} wrapperClassName="w-full"
+            onChange={(event) => updateStamp({ mark: event.target.value as Stamp['mark'] })}>
+            {Object.entries(marks).map(([id, name]) => <option key={id} value={id}>{t(name)}</option>)}
+          </Select>}
           <div className="grid grid-cols-2 gap-3">
             <Range label={t({ zh: '外框粗细', en: 'Outer border' })} max={10} step={0.5} value={custom.outer} onChange={(outer) => updateStamp({ outer })} />
             <Range label={t({ zh: '内框粗细', en: 'Inner border' })} max={8} step={0.5} value={custom.inner} onChange={(inner) => updateStamp({ inner })} />
@@ -175,10 +212,11 @@ export default function StampGeneratorTool() {
           </div>
         </Panel>
         <Panel title={t({ zh: '印章文字', en: 'Seal lettering' })} bodyClassName="space-y-3">
-          {(Object.keys(layers) as LayerId[]).map((key) =>
+          {fieldKeys.map((key) =>
             <label key={key} className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-2 text-sm text-ink-2">
-              <span>{t(layers[key])}</span>
-              <Input size="sm" value={custom[key].text} maxLength={key === 'code' ? 32 : 64}
+              <span>{t(fieldLabels[key])}</span>
+              <Input size="sm" dir="auto" type={selectedPreset.date === key ? 'date' : 'text'}
+                value={custom[key].text} maxLength={key === 'code' ? 32 : 64}
                 onChange={(event) => updateLayer(key, { text: event.target.value })} />
             </label>
           )}
@@ -186,9 +224,9 @@ export default function StampGeneratorTool() {
             <summary className="cursor-pointer text-sm text-ink">{t({ zh: '字体与排版', en: 'Typeface and placement' })}</summary>
             <Select value={activeLayer} onChange={(event) => setActiveLayer(event.target.value as LayerId)}
               aria-label={t({ zh: '要调整的文字', en: 'Text layer to adjust' })} wrapperClassName="mt-3 w-full" size="sm">
-              {Object.entries(layers).map(([key, name]) => <option key={key} value={key}>{t(name)}</option>)}
+              {adjustableKeys.map((key) => <option key={key} value={key}>{t(layerLabels[key])}</option>)}
             </Select>
-            <TextSettings value={custom[activeLayer]} onChange={(value) => updateLayer(activeLayer, value)} />
+            <TextSettings symbol={activeLayer === 'center' && Boolean(custom.mark)} value={custom[activeLayer]} onChange={(value) => updateLayer(activeLayer, value)} />
           </details>
         </Panel>
       </div>}

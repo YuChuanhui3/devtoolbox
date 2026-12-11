@@ -1,12 +1,14 @@
 export const stampFonts = {
-  serif: '"Songti SC", SimSun, "Noto Serif CJK SC", serif',
+  serif: '"Songti SC", SimSun, "Noto Serif CJK SC", Kailasa, "Noto Serif Tibetan", "Noto Naskh Arabic", serif',
   sans: '"PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif',
   brush: 'STKaiti, KaiTi, "Songti SC", serif',
 };
 
 export type StampFont = keyof typeof stampFonts;
-export type StampShape = 'round' | 'oval' | 'square' | 'rectangle' | 'diamond';
-export type StampLayout = 'arc' | 'stack' | 'grid';
+export type StampShape = 'round' | 'oval' | 'square' | 'rectangle' | 'strip' | 'diamond';
+export type StampLayout = 'arc' | 'stack' | 'grid' | 'name-grid' | 'script' | 'rows';
+export type CertificationMark = 'check' | 'star' | 'shield';
+export type SeamPart = 'whole' | 'left' | 'right';
 export type LayerId = 'main' | 'secondary' | 'center' | 'bottom' | 'code';
 
 export interface TextLayer {
@@ -27,6 +29,9 @@ export type Stamp = {
   inner: number;
   filled: boolean;
   aging: number;
+  bands?: 'single' | 'double' | 'box';
+  mark?: 'fingerprint' | CertificationMark;
+  seam?: SeamPart;
 } & Record<LayerId, TextLayer>;
 
 export const layer = (text: string, size: number, overrides: Partial<TextLayer> = {}): TextLayer => ({
@@ -41,6 +46,7 @@ const bounds: Record<StampShape, [number, number]> = {
   oval: [104, 74],
   square: [87, 87],
   rectangle: [105, 62],
+  strip: [105, 35],
   diamond: [106, 106],
 };
 
@@ -66,21 +72,21 @@ function font(ctx: CanvasRenderingContext2D, item: TextLayer) {
 function line(ctx: CanvasRenderingContext2D, item: TextLayer, y: number, maxWidth: number) {
   if (!item.text.trim()) return;
   font(ctx, item);
+  if (item.spacing === 0 || /[\p{Script=Tibetan}\p{Script=Arabic}]/u.test(item.text)) {
+    ctx.fillText(item.text, item.x, y + item.y, maxWidth);
+    return;
+  }
   const chars = glyphs(item.text);
   const widths = chars.map((char) => ctx.measureText(char).width);
   const width = widths.reduce((sum, value) => sum + value, 0) + item.spacing * (chars.length - 1);
   ctx.save();
   ctx.translate(item.x, y + item.y);
   if (width > maxWidth) ctx.scale(maxWidth / width, 1);
-  if (item.spacing === 0) {
-    ctx.fillText(item.text, 0, 0);
-  } else {
-    let cursor = -width / 2;
-    chars.forEach((char, index) => {
-      ctx.fillText(char, cursor + widths[index] / 2, 0);
-      cursor += widths[index] + item.spacing;
-    });
-  }
+  let cursor = -width / 2;
+  chars.forEach((char, index) => {
+    ctx.fillText(char, cursor + widths[index] / 2, 0);
+    cursor += widths[index] + item.spacing;
+  });
   ctx.restore();
 }
 
@@ -117,6 +123,61 @@ function grid(ctx: CanvasRenderingContext2D, item: TextLayer, rx: number, ry: nu
     line(ctx, { ...item, text: char, x: item.x + (index % columns - (count - 1) / 2) * rx * 0.72 },
       (Math.floor(index / columns) - (rows - 1) / 2) * ry * 0.74, rx * 0.75);
   });
+}
+
+function drawMark(ctx: CanvasRenderingContext2D, mark: NonNullable<Stamp['mark']>, center: TextLayer) {
+  ctx.save();
+  ctx.translate(center.x, center.y);
+  ctx.scale(center.size / 44, center.size / 44);
+  ctx.lineWidth = mark === 'fingerprint' ? 1.65 : 2.5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  if (mark === 'fingerprint') {
+    ctx.rotate(-0.24);
+    for (let i = 0; i < 7; i++) {
+      const radius = 2.4 + i * 2.55;
+      const start = i % 2 ? 0.78 : 1.36;
+      ctx.moveTo(radius * Math.cos(start), radius * 1.29 * Math.sin(start));
+      ctx.ellipse(0, 0, radius, radius * 1.29, 0, start, 6.1 + start - (i % 3) * 0.18);
+    }
+  } else if (mark === 'star') {
+    ctx.arc(0, 0, 21, 0, 2 * Math.PI);
+    ctx.stroke();
+    line(ctx, layer('★', 30), 0, 34);
+    ctx.restore();
+    return;
+  } else {
+    if (mark === 'shield') {
+      ctx.moveTo(0, -23);
+      ctx.lineTo(18, -16);
+      ctx.quadraticCurveTo(18, 10, 0, 22);
+      ctx.quadraticCurveTo(-18, 10, -18, -16);
+      ctx.closePath();
+    } else {
+      ctx.arc(0, 0, 21, 0, 2 * Math.PI);
+    }
+    ctx.moveTo(-9, 0);
+    ctx.lineTo(-2, 7);
+    ctx.lineTo(10, -8);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawBands(ctx: CanvasRenderingContext2D, bands: NonNullable<Stamp['bands']>, rx: number, ry: number, thickness: number) {
+  ctx.beginPath();
+  if (bands === 'box') {
+    ctx.roundRect(-rx * 0.6, -ry * 0.22, rx * 1.2, ry * 0.44, 2);
+  } else {
+    const rows = bands === 'double' ? [-0.24, 0.24] : [0.24];
+    for (const row of rows) {
+      ctx.moveTo(-rx * 0.77, ry * row);
+      ctx.lineTo(rx * 0.77, ry * row);
+    }
+  }
+  ctx.lineWidth = Math.max(1, thickness / 2);
+  ctx.stroke();
 }
 
 function distress(ctx: CanvasRenderingContext2D, amount: number) {
@@ -161,28 +222,53 @@ export function drawStamp(ctx: CanvasRenderingContext2D, stamp: Stamp, pixels: n
     ctx.lineWidth = inner;
     ctx.stroke();
   }
+  if (stamp.bands) drawBands(ctx, stamp.bands, rx, ry, outer);
   if (filled) ctx.globalCompositeOperation = 'destination-out';
+  if (stamp.mark) drawMark(ctx, stamp.mark, center);
 
   const inset = 5 + outer / 2 + (inner ? 6 + inner : 0);
   if (layout === 'grid') {
     grid(ctx, main, rx, ry);
-  } else if (layout === 'arc') {
+  } else if (layout === 'name-grid') {
+    [main, secondary, center, bottom].forEach((item, index) => {
+      line(ctx, { ...item, x: item.x + (index % 2 ? rx * 0.39 : -rx * 0.39) },
+        (index < 2 ? -1 : 1) * ry * 0.38, rx * 0.72);
+    });
+  } else if (layout === 'script') {
+    line(ctx, main, -ry * 0.52, rx * 1.29);
+    arc(ctx, secondary, rx - 18, ry - 18, true, 3.05);
+    line(ctx, center, -ry * 0.12, rx * 1.42);
+    line(ctx, bottom, ry * 0.23, rx * 1.45);
+    line(ctx, code, ry * 0.46, rx * 1.36);
+  } else if (layout === 'arc' || layout === 'rows') {
     const mainInset = inset + main.size * 0.56;
     arc(ctx, main, Math.max(24, rx - mainInset), Math.max(20, ry - mainInset));
-    const secondaryInset = inset + secondary.size * 0.56;
-    arc(ctx, secondary, Math.max(24, rx - secondaryInset), Math.max(20, ry - secondaryInset), true, 3.2);
-    line(ctx, center, -1, rx * 1.16);
-    line(ctx, bottom, ry * 0.42, rx * 1.45);
-    arc(ctx, code, rx * 0.71, ry * (secondary.text.trim() ? 0.62 : 0.8), true, 2);
+    if (layout === 'rows') {
+      line(ctx, center, -10, rx * 1.35);
+      line(ctx, secondary, 5, rx * 1.4);
+      line(ctx, code, 11, rx * 1.35);
+      line(ctx, bottom, ry * 0.58, rx * 1.45);
+    } else {
+      const secondaryInset = inset + secondary.size * 0.56;
+      arc(ctx, secondary, Math.max(24, rx - secondaryInset), Math.max(20, ry - secondaryInset), true, 3.2);
+      line(ctx, center, -1, rx * 1.16);
+      line(ctx, bottom, ry * (stamp.bands ? 0.52 : 0.42), rx * 1.45);
+      arc(ctx, code, rx * 0.71, ry * (secondary.text.trim() ? 0.62 : 0.8), true, 2);
+    }
   } else {
     const width = (rx - inset) * (shape === 'diamond' ? 1 : 1.86);
     const hasDetails = Boolean(center.text.trim() || bottom.text.trim() || secondary.text.trim() || code.text.trim());
-    line(ctx, main, hasDetails ? -ry * 0.4 : 0, width);
+    const mainY = stamp.bands === 'box' ? -ry * 0.58 : -ry * 0.4;
+    line(ctx, main, hasDetails ? mainY : 0, width);
     line(ctx, center, 0, width);
     line(ctx, bottom, ry * 0.38, width);
-    line(ctx, secondary, ry * (bottom.text.trim() ? 0.58 : 0.39), width);
-    line(ctx, code, ry * 0.72, width);
+    const smallWidth = shape === 'diamond' ? width * 0.64 : width;
+    line(ctx, secondary, ry * (bottom.text.trim() ? (code.text.trim() ? 0.58 : 0.66) : 0.42), smallWidth);
+    line(ctx, code, ry * 0.76, smallWidth);
   }
   if (aging > 0) distress(ctx, aging);
+  if (stamp.seam && stamp.seam !== 'whole') {
+    ctx.clearRect(stamp.seam === 'left' ? 0 : -120, -120, 120, 240);
+  }
   ctx.restore();
 }
