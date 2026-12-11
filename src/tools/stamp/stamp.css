@@ -1,0 +1,18 @@
+.stamp-board {
+  background-color: #fcfaf6;
+  background-image: conic-gradient(#eeeae3 25%, #fcfaf6 0 50%, #eeeae3 0 75%, #fcfaf6 0);
+  background-size: 20px 20px;
+}
+
+.stamp-style {
+  background: #fcfaf6;
+  border-color: #e8e0d4;
+  color: #5b4c40;
+}
+
+.stamp-style:hover,
+.stamp-style[aria-pressed='true'] {
+  background: #fbefe9;
+  border-color: #b05448;
+  color: #812e27;
+}

@@ -41,6 +41,7 @@ export const TOOL_COMPONENTS: Record<string, LazyExoticComponent<ComponentType>>
 
   // 图像处理
   'text-to-handwriting': lazy(() => import('./HandwritingTool')),
+  'stamp-generator': lazy(() => import('./StampGeneratorTool')),
   'image-toolkit': lazy(() => import('./ImageToolkitTool')),
   'qr-generator': lazy(() => import('./QrGeneratorTool')),
 
