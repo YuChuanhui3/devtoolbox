@@ -1,9 +1,12 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { UAParser } from 'ua-parser-js';
 import { MonitorSmartphone } from 'lucide-react';
 import { Panel } from '@/components/ui/Panel';
 import { InputPanel } from '@/components/tool/EditorPanels';
 import { ActionBar, ClearButton, CopyButton, CopyIconButton, SampleButton } from '@/components/tool/ToolActions';
+import { DraftRestoreBanner } from '@/components/tool/DraftRestoreBanner';
+import { ToolProvider, useToolContext } from '@/components/tool/ToolContext';
+import { useDraftAutosave } from '@/hooks/useDraftAutosave';
 import { ToolAlert } from '@/components/tool/ToolAlert';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -24,16 +27,31 @@ function FieldRow({ label, value }: { label: Localized; value: Localized }) {
   );
 }
 
-export interface UaParserPanelProps {
-  /** 工具箱共享的 UA 输入（由父组件持有并持久化草稿）。 */
-  uaText: string;
-  onUaText: (value: string) => void;
-  /** active 仅为工具箱面板统一签名（本面板无热键需要门控）。 */
-  active: boolean;
+export default function UaParserPanel() {
+  const context = useToolContext();
+  if (!context) return <UaParser />;
+
+  // 仅 UA 解析面板使用原来的草稿键，浏览器信息和 Cookie 保持禁用草稿。
+  return (
+    <ToolProvider tool={context.tool} draftToolId="ua-toolkit">
+      <UaParser />
+    </ToolProvider>
+  );
 }
 
-export function UaParserPanel({ uaText, onUaText, active: _active }: UaParserPanelProps) {
+function UaParser() {
   const { t } = useI18n();
+  const context = useToolContext();
+  const [uaText, setUaText] = useState(() => context?.initialInput ?? '');
+  const { markDirty } = useDraftAutosave(
+    () => uaText || null,
+    [uaText],
+    () => setUaText(''),
+  );
+  const onUaText = (value: string) => {
+    markDirty();
+    setUaText(value);
+  };
   const debounced = useDebouncedValue(uaText, 200);
 
   const parsed = useMemo(() => {
@@ -63,6 +81,7 @@ export function UaParserPanel({ uaText, onUaText, active: _active }: UaParserPan
 
   return (
     <div className="space-y-4">
+      <DraftRestoreBanner />
       <ActionBar>
         <span className="inline-flex items-center gap-1.5 px-1 text-xs text-ink-3">
           <MonitorSmartphone className="h-3.5 w-3.5" aria-hidden="true" />

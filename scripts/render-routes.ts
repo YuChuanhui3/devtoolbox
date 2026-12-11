@@ -167,8 +167,15 @@ for (const legacyId of Object.keys(LEGACY_TOOL_IDS)) {
     <title>${esc(name)} · DevToolbox</title>
     <meta name="robots" content="noindex" />
     <link rel="canonical" href="${esc(canonical)}" />
-    <meta http-equiv="refresh" content="0; url=${esc(local)}" />
-    <script>location.replace(${JSON.stringify(local)});</script>
+    <noscript><meta http-equiv="refresh" content="0; url=${esc(local)}" /></noscript>
+    <script>
+      const destination = new URL(${JSON.stringify(local)}, location.href);
+      const current = new URLSearchParams(location.search);
+      for (const name of ${legacyId === 'text-to-ascii' ? 'current.keys()' : "['mode', 'sub']"}) {
+        if (current.has(name)) destination.searchParams.set(name, current.get(name));
+      }
+      location.replace(destination.href);
+    </script>
   </head>
   <body>
     <p>该工具已合并进 <a href="${esc(local)}">${esc(name)}</a>。</p>

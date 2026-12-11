@@ -152,8 +152,8 @@ export function PrivacyPage() {
               4
             </span>
             {t({
-              zh: '未来若增加 IP 查询等依赖服务端的功能，会在工具页明确提示数据将发送到服务端。',
-              en: 'If future features need a server (e.g. IP lookup), the tool page will clearly state that data is sent out.',
+              zh: '使用云端功能前，工具会说明发送的数据和服务方。例如，LaTeX 编辑器在提交识别或 AI 请求时，会将所选文件或请求内容发送给 Puter。',
+              en: 'Tools identify the data and provider before you use a cloud feature. For example, the LaTeX editor sends the selected file or request to Puter when you submit an OCR or AI request.',
             })}
           </li>
           <li className="flex gap-3">

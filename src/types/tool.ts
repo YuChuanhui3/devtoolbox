@@ -30,6 +30,8 @@ export interface ToolMeta {
   sensitive?: boolean;
   /** 调试数据会作为请求发往用户指定的服务。 */
   connectsToServer?: boolean;
+  /** 工具的本地和可选云端数据处理方式。 */
+  processingNote?: L10n;
   /** 工具自行管理草稿存储（如 Markdown 编辑器）。 */
   customDraft?: boolean;
 }

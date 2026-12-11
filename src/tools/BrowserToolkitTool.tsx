@@ -1,4 +1,5 @@
-import { Cookie, MonitorSmartphone } from 'lucide-react';
+import { lazy, Suspense } from 'react';
+import { Cookie, Library, MonitorSmartphone, ScanSearch, Shuffle } from 'lucide-react';
 import { ToolkitTabs } from '@/components/tool/ToolkitTabs';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useToolkitMode } from '@/hooks/useToolkitMode';
@@ -6,45 +7,44 @@ import { LazyPanel } from '@/components/tool/LazyPanel';
 import { BrowserInfoPanel } from './browser-toolkit/BrowserInfoPanel';
 import { CookiePanel } from './browser-toolkit/CookiePanel';
 
-type BrowserToolkitMode = 'info' | 'cookie';
+const RandomUaPanel = lazy(() => import('./browser-toolkit/RandomUaPanel').then(({ RandomUaPanel }) => ({ default: RandomUaPanel })));
+const UaCollectionPanel = lazy(() => import('./browser-toolkit/UaCollectionPanel').then(({ UaCollectionPanel }) => ({ default: UaCollectionPanel })));
+const UaParserPanel = lazy(() => import('./browser-toolkit/UaParserPanel'));
+
+const tabs = [
+  { value: 'info', label: { zh: '浏览器信息', en: 'Browser Info' }, icon: MonitorSmartphone, Panel: BrowserInfoPanel },
+  { value: 'cookie', label: 'Cookie', icon: Cookie, Panel: CookiePanel },
+  { value: 'random', label: { zh: '随机 UA', en: 'Random UA' }, icon: Shuffle, Panel: RandomUaPanel },
+  { value: 'collection', label: { zh: 'UA 大全', en: 'UA Library' }, icon: Library, Panel: UaCollectionPanel },
+  { value: 'parser', label: { zh: 'UA 解析', en: 'UA Parser' }, icon: ScanSearch, Panel: UaParserPanel },
+] as const;
+
+const modes = tabs.map(({ value }) => value);
 
 export default function BrowserToolkitTool() {
   const { t } = useI18n();
-  const [mode, setMode] = useToolkitMode<BrowserToolkitMode>(['info', 'cookie'], 'info');
+  const [mode, setMode] = useToolkitMode(modes, 'info');
 
   return (
     <div className="space-y-4">
-      <ToolkitTabs<BrowserToolkitMode>
-          value={mode}
-          onChange={setMode}
-          ariaLabel={t({ zh: '浏览器检测类型', en: 'Browser inspection type' })}
-          options={[
-            {
-              value: 'info',
-              label: t({ zh: '浏览器信息', en: 'Browser Info' }),
-              icon: <MonitorSmartphone className="h-3.5 w-3.5" aria-hidden="true" />,
-            },
-            {
-              value: 'cookie',
-              label: 'Cookie',
-              icon: <Cookie className="h-3.5 w-3.5" aria-hidden="true" />,
-            },
-          ]}
+      <ToolkitTabs
+        value={mode}
+        onChange={setMode}
+        ariaLabel={t({ zh: '浏览器检测类型', en: 'Browser inspection type' })}
+        options={tabs.map(({ value, label, icon: Icon }) => ({
+          value,
+          label: t(label),
+          icon: <Icon className="size-3.5" aria-hidden="true" />,
+        }))}
       />
 
-      <LazyPanel active={mode === 'info'}>
-        <BrowserInfoPanel active={mode === 'info'} />
-      </LazyPanel>
-      <LazyPanel active={mode === 'cookie'}>
-        <CookiePanel active={mode === 'cookie'} />
-      </LazyPanel>
-
-      <p className="text-center text-[11px] leading-5 text-ink-3">
-        {t({
-          zh: '浏览器环境检测与 Cookie 查看合为一箱：UA、屏幕、时区、WebGL 与本站可读 Cookie / Cookie 头解析，全程本地处理不上传',
-          en: 'Browser environment inspection and cookie viewing in one kit: UA, screen, time zone, WebGL, plus readable cookies and Cookie-header parsing, all local and never uploaded',
-        })}
-      </p>
+      <Suspense fallback={<p role="status">{t({ zh: '正在加载浏览器工具…', en: 'Loading browser tool…' })}</p>}>
+        {tabs.map(({ value, Panel }) => (
+          <LazyPanel key={value} active={mode === value}>
+            <Panel active={mode === value} />
+          </LazyPanel>
+        ))}
+      </Suspense>
     </div>
   );
 }

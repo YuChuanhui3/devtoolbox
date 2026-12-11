@@ -35,12 +35,14 @@ function createArt(source: Source, columns: number, color: boolean, invert: bool
     for (let column = 0; column < columns; column += 1) {
       const index = row * columns + column;
       const offset = index * 4;
-      const [r, g, b] = [data[offset], data[offset + 1], data[offset + 2]];
+      const r = data[offset];
+      const g = data[offset + 1];
+      const b = data[offset + 2];
       if (color) {
         // A deterministic shuffle keeps the preview and export identical.
         const mixed = Math.imul(index + 1, 2654435761);
         const glyph = glyphs[(order === 'random' ? ((mixed ^ (mixed >>> 16)) >>> 0) : index) % glyphs.length];
-        line.push(`<span style="color:rgb(${r} ${g} ${b})">${escapeHtml(glyph)}</span>`);
+        line.push(`<span style="color:rgb(${invert ? 255 - r : r} ${invert ? 255 - g : g} ${invert ? 255 - b : b})">${escapeHtml(glyph)}</span>`);
       } else {
         const light = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
         line.push(density[Math.round((invert ? 1 - light : light) * (density.length - 1))]);
@@ -174,6 +176,12 @@ export default function ImageAsciiTool() {
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <Choice label={t({ zh: '输出模式', en: 'Output mode' })} value={mode} options={[['ascii', t({ zh: '黑白 ASCII', en: 'Monochrome ASCII' })], ['color', t({ zh: '彩色 HTML', en: 'Color HTML' })]]} onChange={setMode} />
       <Range label={t({ zh: '字符宽度', en: 'Character width' })} value={width} min={16} max={160} onChange={setWidth} />
+      <Range label={t({ zh: '字符纵横比校正', en: 'Character aspect correction' })} value={style.ratio} min={25} max={100} unit="%"
+        onChange={(ratio) => setStyle((current) => ({ ...current, ratio }))} />
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" className="accent-accent" checked={invert} onChange={(event) => setInvert(event.target.checked)} />
+        {t({ zh: '反相', en: 'Invert' })}
+      </label>
       {color ? <>
         <label className="block space-y-1 text-sm">
           <span>{t({ zh: '填充字符', en: 'Fill characters' })}</span>
@@ -182,15 +190,10 @@ export default function ImageAsciiTool() {
         <Choice label={t({ zh: '字符排列', en: 'Character order' })} value={order} options={[
           ['sequence', t({ zh: '按顺序', en: 'In order' })], ['random', t({ zh: '随机', en: 'Random' })],
         ]} onChange={setOrder} />
-      </> : <><label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" className="accent-accent" checked={invert} onChange={(event) => setInvert(event.target.checked)} />
-        {t({ zh: '反相', en: 'Invert' })}
-      </label>
-      <label className="block space-y-1 text-xs font-medium text-ink-2">
+      </> : <label className="block space-y-1 text-xs font-medium text-ink-2">
         <span>{t({ zh: '灰阶字符（从深到浅）', en: 'Character ramp (dark to light)' })}</span>
         <Input mono size="sm" value={ramp} maxLength={60} onChange={(event) => setRamp(event.target.value)} />
-      </label>
-      </>}
+      </label>}
       <details className="space-y-3 border-t border-line pt-3">
         <summary className="cursor-pointer text-xs font-medium text-ink-2">{t({ zh: '外观与导出', en: 'Appearance and export' })}</summary>
         {!color && <Color label={t({ zh: '文字颜色', en: 'Text color' })} value={style.foreground} onChange={(foreground) => setStyle({ ...style, foreground })} />}
@@ -200,7 +203,6 @@ export default function ImageAsciiTool() {
         {([
           ['fontSize', '字号', 'Font size', 8, 30, 'px'],
           ['spacing', '行高', 'Line height', 80, 200, '%'],
-          ['ratio', '字符纵横比校正', 'Character aspect correction', 25, 100, '%'],
         ] as const).map(([key, zh, en, min, max, unit]) =>
           <Range key={key} label={t({ zh, en })} value={style[key]} min={min} max={max} unit={unit}
             onChange={(value) => setStyle({ ...style, [key]: value })} />)}

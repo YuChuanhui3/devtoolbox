@@ -9,6 +9,7 @@ import { Segmented } from '@/components/ui/Segmented';
 import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
 import { useI18n } from '@/i18n/I18nProvider';
+import { isLoopbackHost, LOCAL_MCP_PATH } from './mcp-inspector/localEndpoint';
 import { createSession, REQUEST_OPTIONS, type TransportMode } from './mcp-inspector/session';
 
 const SECTIONS = [
@@ -51,6 +52,9 @@ export default function McpInspectorTool() {
   const section = server?.sections.find(({ value }) => value === sectionId);
   const selected = selectedIndex === '' ? undefined : items[Number(selectedIndex)];
   const connectionLocked = connecting || Boolean(server);
+  const localEndpoint = mode === 'http' && __LOCAL_MCP_ENDPOINT__ && isLoopbackHost(window.location.hostname)
+    ? __LOCAL_MCP_ENDPOINT__
+    : null;
   const responseText = response ? JSON.stringify(response.body, null, 2) : '';
 
   useEffect(() => () => {
@@ -91,7 +95,8 @@ export default function McpInspectorTool() {
       return;
     }
 
-    const session = createSession(endpoint, mode, token.trim());
+    const requestUrl = endpoint.href === localEndpoint ? new URL(LOCAL_MCP_PATH, window.location.origin) : endpoint;
+    const session = createSession(requestUrl, mode, token.trim());
     sessionRef.current = session;
     setConnecting(true);
     try {
@@ -203,6 +208,12 @@ export default function McpInspectorTool() {
               </Select>
             </div>
           </div>
+          {localEndpoint && <div className="flex flex-wrap items-center gap-2 text-xs text-ink-3">
+            <Button size="sm" disabled={connectionLocked} onClick={() => setUrl(localEndpoint)}>
+              {t({ zh: '使用本地 MCP', en: 'Use local MCP' })}
+            </Button>
+            <span className="break-all font-mono">{localEndpoint}</span>
+          </div>}
           <label className="grid gap-1.5 text-xs font-medium text-ink-2">
             {t({ zh: 'Bearer Token（可选）', en: 'Bearer token (optional)' })}
             <Input type="password" autoComplete="off" disabled={connectionLocked} value={token}
@@ -219,8 +230,12 @@ export default function McpInspectorTool() {
           </div>
           <p className="text-xs leading-5 text-ink-3">
             {t({
-              zh: '浏览器直接连接服务。跨域时，服务端需允许本站来源。Streamable HTTP 若使用会话，还需暴露 Mcp-Session-Id 响应头。',
-              en: 'The browser connects directly. Cross-origin servers must allow this origin and expose the Mcp-Session-Id response header if Streamable HTTP uses sessions.',
+              zh: localEndpoint
+                ? '已配置的本机 Streamable HTTP 地址会通过同源转发连接。其他地址由浏览器直连。'
+                : '跨域直连需由服务端允许本站来源。有状态的 Streamable HTTP 还需暴露 Mcp-Session-Id 响应头。',
+              en: localEndpoint
+                ? 'The configured local Streamable HTTP endpoint uses the same-origin proxy. Other endpoints connect directly.'
+                : 'Cross-origin servers must allow this origin. Stateful Streamable HTTP also requires the Mcp-Session-Id response header to be exposed.',
             })}
           </p>
         </form>

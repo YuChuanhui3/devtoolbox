@@ -15,13 +15,13 @@ export const TOOL_COMPONENTS: Record<string, LazyExoticComponent<ComponentType>>
   'codec-toolkit': lazy(() => import('./CodecToolkitTool')),
   'hash-toolkit': lazy(() => import('./HashToolkitTool')),
   'crypto-toolkit': lazy(() => import('./CryptoToolkitTool')),
+  '2fa': lazy(() => import('./TotpTool')),
 
   // 开发调试
   timestamp: lazy(() => import('./TimestampTool')),
   'random-toolkit': lazy(() => import('./RandomToolkitTool')),
   'dev-reference': lazy(() => import('./DevReferenceTool')),
   'url-parser': lazy(() => import('./UrlParserTool')),
-  'color-converter': lazy(() => import('./ColorTool')),
   'cron-parser': lazy(() => import('./CronTool')),
   'code-format-toolkit': lazy(() => import('./CodeFormatToolkitTool')),
   'regex-toolkit': lazy(() => import('./RegexToolkitTool')),
@@ -35,16 +35,18 @@ export const TOOL_COMPONENTS: Record<string, LazyExoticComponent<ComponentType>>
 
   // Markdown
   'design-toolkit': lazy(() => import('./DesignToolkitTool')),
+  'latex-editor': lazy(() => import('./LatexTool')),
   'mermaid-editor': lazy(() => import('./MermaidTool')),
   'markdown-editor': lazy(() => import('./MarkdownTool')),
 
   // 图像处理
+  'text-to-handwriting': lazy(() => import('./HandwritingTool')),
   'image-toolkit': lazy(() => import('./ImageToolkitTool')),
   'qr-generator': lazy(() => import('./QrGeneratorTool')),
 
   // 网络工具
+  'nginx-config': lazy(() => import('./NginxConfigTool')),
   'ip-toolkit': lazy(() => import('./IpToolkitTool')),
-  'ua-toolkit': lazy(() => import('./UaToolkitTool')),
   'webmaster-toolkit': lazy(() => import('./WebmasterToolkitTool')),
   'browser-toolkit': lazy(() => import('./BrowserToolkitTool')),
   'mcp-inspector': lazy(() => import('./McpInspectorTool')),

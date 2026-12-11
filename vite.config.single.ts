@@ -14,6 +14,7 @@ export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
   define: {
+    __LOCAL_MCP_ENDPOINT__: 'null',
     __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? 'offline'),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
   },

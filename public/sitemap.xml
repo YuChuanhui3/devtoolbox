@@ -61,6 +61,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://YuChuanhui3.github.io/devtoolbox/tools/2fa/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://YuChuanhui3.github.io/devtoolbox/tools/codec-toolkit/</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
@@ -139,12 +145,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://YuChuanhui3.github.io/devtoolbox/tools/color-converter/</loc>
-    <lastmod>2026-12-01</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://YuChuanhui3.github.io/devtoolbox/tools/regex-toolkit/</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
@@ -181,6 +181,12 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://YuChuanhui3.github.io/devtoolbox/tools/text-to-handwriting/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://YuChuanhui3.github.io/devtoolbox/tools/image-toolkit/</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
@@ -199,6 +205,12 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://YuChuanhui3.github.io/devtoolbox/tools/nginx-config/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://YuChuanhui3.github.io/devtoolbox/tools/ip-toolkit/</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
@@ -212,12 +224,6 @@
   </url>
   <url>
     <loc>https://YuChuanhui3.github.io/devtoolbox/tools/mcp-inspector/</loc>
-    <lastmod>2026-12-01</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://YuChuanhui3.github.io/devtoolbox/tools/ua-toolkit/</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -249,6 +255,12 @@
   <url>
     <loc>https://YuChuanhui3.github.io/devtoolbox/tools/markdown-editor/</loc>
     <lastmod>2026-12-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://YuChuanhui3.github.io/devtoolbox/tools/latex-editor/</loc>
+    <lastmod>2026-12-11</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

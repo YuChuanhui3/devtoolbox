@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import {
   CaseUpper,
   GitCompareArrows,
@@ -7,6 +7,7 @@ import {
   SortAsc,
   Repeat1,
   Type,
+  TextCursorInput,
 } from 'lucide-react';
 import { ToolkitTabs } from '@/components/tool/ToolkitTabs';
 import { useToolContext } from '@/components/tool/ToolContext';
@@ -23,9 +24,11 @@ import { OccurrencePanel } from './text-toolkit/OccurrencePanel';
 import { SortPanel } from './text-toolkit/SortPanel';
 import { WordCountPanel } from './text-toolkit/WordCountPanel';
 
-type TextMode = 'count' | 'occurrence' | 'sort' | 'dedupe' | 'case' | 'multiline' | 'diff' | 'unicode';
+const AsciiPanel = lazy(() => import('./TextAsciiTool'));
 
-const MODES: TextMode[] = ['count', 'occurrence', 'sort', 'dedupe', 'case', 'multiline', 'diff', 'unicode'];
+type TextMode = 'count' | 'occurrence' | 'sort' | 'dedupe' | 'case' | 'multiline' | 'diff' | 'unicode' | 'ascii';
+
+const MODES: TextMode[] = ['count', 'occurrence', 'sort', 'dedupe', 'case', 'multiline', 'diff', 'unicode', 'ascii'];
 
 interface ToolkitDraft {
   input: string;
@@ -127,6 +130,11 @@ export default function TextToolkitTool() {
             value: 'unicode',
             label: t({ zh: 'Unicode 编解码', en: 'Unicode Codec' }),
           },
+          {
+            value: 'ascii',
+            label: t({ zh: '文字转字符画', en: 'Text to ASCII Art' }),
+            icon: <TextCursorInput className="h-3.5 w-3.5" aria-hidden="true" />,
+          },
         ]}
       />
 
@@ -161,12 +169,18 @@ export default function TextToolkitTool() {
         <UnicodePanel {...sharedProps} active={mode === 'unicode'} />
       </LazyPanel>
 
-      <p className="text-center text-[11px] leading-5 text-ink-3">
+      <LazyPanel active={mode === 'ascii'}>
+        <Suspense fallback={<p role="status">{t({ zh: '正在加载字符画工具…', en: 'Loading ASCII art tool…' })}</p>}>
+          <AsciiPanel />
+        </Suspense>
+      </LazyPanel>
+
+      {mode !== 'ascii' && <p className="text-center text-[11px] leading-5 text-ink-3">
         {t({
           zh: '各项文本工具共享同一份输入 · 「文本对比」可再输入一段文本',
           en: 'All text tools share one input · Diff accepts a second block of text',
         })}
-      </p>
+      </p>}
     </div>
   );
 }

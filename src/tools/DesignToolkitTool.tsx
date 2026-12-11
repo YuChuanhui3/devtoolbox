@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Circle, Layers, Radius, Scissors, Waves } from 'lucide-react';
+import { Circle, Layers, Palette, Radius, Scissors, Waves } from 'lucide-react';
 import { LazyPanel } from '@/components/tool/LazyPanel';
 import { ToolkitTabs } from '@/components/tool/ToolkitTabs';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -11,6 +11,7 @@ const tabs = [
   { value: 'clip', zh: 'CSS 裁剪', en: 'CSS clip path', icon: Scissors, Panel: lazy(() => import('./design-toolkit/ClipPanel')) },
   { value: 'divider', zh: 'SVG 分隔线', en: 'SVG divider', icon: Waves, Panel: lazy(() => import('./design-toolkit/DividerPanel')) },
   { value: 'neumorphism', zh: '新拟态', en: 'Neumorphism', icon: Circle, Panel: lazy(() => import('./design-toolkit/NeumorphismPanel')) },
+  { value: 'color', zh: '颜色转换', en: 'Color Converter', icon: Palette, Panel: lazy(() => import('./design-toolkit/ColorPanel')) },
 ] as const;
 
 export default function DesignToolkitTool() {

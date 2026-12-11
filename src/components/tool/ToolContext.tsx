@@ -6,6 +6,7 @@ import { useAppStore } from '@/store/appStore';
 export interface ToolContextValue {
   tool: ToolMeta;
   draftEnabled: boolean;
+  draftToolId: string;
   initialInput: string;
   draftUpdatedAt: number | null;
   draftDiscardToken: number;
@@ -14,35 +15,41 @@ export interface ToolContextValue {
 
 const ToolContext = createContext<ToolContextValue | null>(null);
 
-export function ToolProvider({ tool, children }: { tool: ToolMeta; children: ReactNode }) {
+export function ToolProvider({ tool, draftToolId, children }: {
+  tool: ToolMeta;
+  draftToolId?: string;
+  children: ReactNode;
+}) {
   const draftsEnabled = useAppStore((state) => state.draftEnabled);
-  const canDraft = draftsEnabled && !tool.sensitive && !tool.customDraft;
+  const canDraft = draftsEnabled && (draftToolId !== undefined || (!tool.sensitive && !tool.customDraft));
+  const storageId = draftToolId ?? tool.id;
   const [initialDraft, setInitialDraft] = useState(() => {
     if (!canDraft) return null;
-    const current = getToolDraft(tool.id);
-    if (current || tool.id !== 'json-toolkit') return current;
+    const current = getToolDraft(storageId);
+    if (current || storageId !== 'json-toolkit') return current;
     const legacy = getToolDraft('json-to-code');
     return legacy ? { ...legacy, input: JSON.stringify({ input: legacy.input, right: '' }) } : null;
   });
   const [draftDiscardToken, setDraftDiscardToken] = useState(0);
 
   const discardDraft = useCallback(() => {
-    removeToolDraft(tool.id);
-    if (tool.id === 'json-toolkit') removeToolDraft('json-to-code');
+    removeToolDraft(storageId);
+    if (storageId === 'json-toolkit') removeToolDraft('json-to-code');
     setInitialDraft(null);
     setDraftDiscardToken((token) => token + 1);
-  }, [tool.id]);
+  }, [storageId]);
 
   const value = useMemo<ToolContextValue>(
     () => ({
       tool,
       draftEnabled: canDraft,
+      draftToolId: storageId,
       initialInput: initialDraft?.input ?? '',
       draftUpdatedAt: initialDraft?.updatedAt ?? null,
       draftDiscardToken,
       discardDraft,
     }),
-    [tool, canDraft, initialDraft, draftDiscardToken, discardDraft],
+    [tool, canDraft, storageId, initialDraft, draftDiscardToken, discardDraft],
   );
 
   return <ToolContext.Provider value={value}>{children}</ToolContext.Provider>;

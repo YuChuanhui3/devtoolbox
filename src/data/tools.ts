@@ -148,6 +148,21 @@ const RAW_TOOLS: ToolMeta[] = [
     sensitive: true,
   },
 
+  {
+    id: '2fa',
+    name: '2FA 验证',
+    nameEn: '2FA Authenticator',
+    category: 'encode',
+    description: '生成动态验证码，支持自动刷新和二维码导入。',
+    descriptionEn: 'Generate time-based codes from a key or otpauth link, with a live countdown and a setup QR code.',
+    tags: ['2fa', 'totp', 'otp', '二步验证', '动态验证码', '身份验证器'],
+    aliases: ['两步验证', '双因素认证', '双重验证', 'two-factor authentication', 'authenticator', 'f2a'],
+    icon: 'ShieldCheck',
+    priority: 'P1',
+    isNew: true,
+    sensitive: true,
+  },
+
   // ---------------- 开发调试 ----------------
   {
     id: 'timestamp',
@@ -253,24 +268,12 @@ const RAW_TOOLS: ToolMeta[] = [
     priority: 'P0',
   },
   {
-    id: 'color-converter',
-    name: '颜色转换',
-    nameEn: 'Color Converter',
-    category: 'dev',
-    description: 'HEX、RGB、HSL 颜色格式互转，实时预览。',
-    descriptionEn: 'Convert among HEX, RGB, and HSL color formats, with live preview.',
-    tags: ['颜色', 'color', 'hex', 'rgb', 'hsl'],
-    aliases: ['color', 'rgb', 'hex颜色'],
-    icon: 'Palette',
-    priority: 'P1',
-  },
-  {
     id: 'cron-parser',
     name: 'Cron 表达式解析',
     nameEn: 'Cron Expression Parser',
     category: 'dev',
-    description: '解析 Cron 表达式，展示含义与未来 5 次执行时间。',
-    descriptionEn: 'Parse a Cron expression, showing its meaning and the next 5 execution times.',
+    description: '生成和解析 Cron 表达式，按时区预览运行时间。',
+    descriptionEn: 'Build and parse Cron expressions with time zone previews.',
     tags: ['cron', '定时任务', '表达式'],
     aliases: ['cron', 'crontab'],
     icon: 'CalendarClock',
@@ -353,14 +356,15 @@ const RAW_TOOLS: ToolMeta[] = [
     { id: 'multiline', name: { zh: '多行处理', en: 'Multi-Line Processor' }, keywords: ['多行', '前缀', '后缀', '行号', '批量替换'] },
     { id: 'diff', name: { zh: '文本对比', en: 'Text Diff' }, keywords: ['diff', '对比', '差异', '代码对比'] },
     { id: 'unicode', name: { zh: 'Unicode 编解码', en: 'Unicode Codec' }, keywords: ['ascii', 'ascil', 'ascii unicode', '中文转unicode', 'unicode转中文', 'unicode escape'] },
+    { id: 'ascii', name: { zh: '文字转字符画', en: 'Text to ASCII Art' }, keywords: ['文字转ascii', '文本转字符画', 'ascii art generator', 'text to ascii', 'ascii banner', 'figlet', 'taag', '艺术字'] },
     ],
     name: '文本工具箱',
     nameEn: 'Text Toolkit',
     category: 'text',
-    description: '共享一份输入：字数统计、出现次数、按行排序、去重、大小写与命名风格转换、多行批量处理、文本 / 代码差异对比和 Unicode 编解码。',
-    descriptionEn: 'One shared input for eight text utilities: character and word counting, occurrence ranking, line sorting, dedupe, case and naming-style conversion, multi-line batch processing, text / code diffing, and Unicode encoding and decoding.',
-    tags: ['字数', '统计', '词频', '排序', '去重', '大小写', '多行', '对比', 'diff', '文本'],
-    aliases: ['字数统计', '词频统计', '文本排序', '文本去重', '去重', '大小写转换', '驼峰', '多行处理', '文本对比', '代码对比', '文字对比', 'diff', 'sort', 'dedupe', 'case'],
+    description: '共享一份输入：字数统计、出现次数、按行排序、去重、大小写与命名风格转换、多行批量处理、文本 / 代码差异对比和 Unicode 编解码。也可使用 FIGlet 字体生成字符画并导出 TXT 或 PNG。',
+    descriptionEn: 'One shared input for eight text utilities: character and word counting, occurrence ranking, line sorting, dedupe, case and naming-style conversion, multi-line batch processing, text / code diffing, and Unicode encoding and decoding. Generate FIGlet art and export it as TXT or PNG.',
+    tags: ['字数', '统计', '词频', '排序', '去重', '大小写', '多行', '对比', 'diff', '文本', 'ascii art', 'figlet', 'taag', '字符画', '艺术字'],
+    aliases: ['字数统计', '词频统计', '文本排序', '文本去重', '去重', '大小写转换', '驼峰', '多行处理', '文本对比', '代码对比', '文字对比', 'diff', 'sort', 'dedupe', 'case', '文字转字符画', '文字转ascii', '文本转字符画', 'text to ascii art', 'ascii art generator', 'ascii banner'],
     icon: 'Type',
     priority: 'P0',
     customDraft: true,
@@ -370,17 +374,41 @@ const RAW_TOOLS: ToolMeta[] = [
     name: '前端设计工具箱',
     nameEn: 'Frontend Design Toolkit',
     category: 'dev',
-    description: '可视化编辑异形圆角、CSS 渐变和裁剪、SVG 分隔线与新拟态效果，支持实时预览、复制代码和分享配置。',
-    descriptionEn: 'Live generators for border radius, CSS gradients, clip paths, SVG dividers, and neumorphism, with copyable code and shareable settings.',
-    tags: ['css', 'svg', '前端', '设计'],
+    description: '可视化编辑异形圆角、CSS 渐变和裁剪、SVG 分隔线与新拟态效果，支持复制代码和分享配置。提供 HEX、RGB、HSL 颜色互转及实时预览。',
+    descriptionEn: 'Live generators for border radius, CSS gradients, clip paths, SVG dividers, and neumorphism, with copyable code and shareable settings. Convert HEX, RGB, and HSL colors with live preview.',
+    tags: ['css', 'svg', '前端', '设计', '颜色', 'color', 'hex', 'rgb', 'hsl'],
+    aliases: ['颜色转换', 'color converter', 'color', 'rgb', 'hex颜色'],
     subFeatures: [
       { id: 'radius', name: { zh: '异形圆角', en: 'Border Radius' }, keywords: ['border-radius', '圆角', 'fancy border radius'] },
       { id: 'gradient', name: { zh: 'CSS 渐变', en: 'CSS Gradient' }, keywords: ['linear-gradient', '渐变', 'gradient generator'] },
       { id: 'clip', name: { zh: 'CSS 裁剪', en: 'CSS Clip Path' }, keywords: ['clip-path', 'clippy', '裁剪', 'polygon'] },
       { id: 'divider', name: { zh: 'SVG 分隔线', en: 'SVG Shape Divider' }, keywords: ['shape divider', '分隔线', '波浪'] },
       { id: 'neumorphism', name: { zh: '新拟态', en: 'Neumorphism' }, keywords: ['box-shadow', '拟态', 'soft ui'] },
+      { id: 'color', name: { zh: '颜色转换', en: 'Color Converter' }, keywords: ['hex颜色', 'hex', 'rgb', 'rgba', 'hsl', 'hsla'] },
     ],
     icon: 'Palette',
+    priority: 'P1',
+    isNew: true,
+  },
+  {
+    id: 'latex-editor',
+    name: 'LaTeX 公式编辑器',
+    nameEn: 'LaTeX Formula Editor',
+    category: 'text',
+    description: '实时预览和可视化编辑数学公式，导出图片、MathML 和可编辑的 Word 公式，并可按需识别图片、PDF 或使用 AI 助手。',
+    descriptionEn: 'Preview and edit equations, export images, MathML and editable Word equations, or opt in to image OCR, PDF OCR and AI assistance.',
+    processingNote: {
+      zh: '公式编辑、预览和导出在本地完成。使用识别或 AI 助手时，提交内容会发送给 Puter。',
+      en: 'Editing, preview, and exports run locally. OCR and AI requests send the submitted content to Puter.',
+    },
+    tags: ['latex', '数学公式', '公式编辑', 'mathjax', 'mathml', 'omml', 'typst', '公式识别'],
+    aliases: ['latex公式', '数学公式编辑器', 'latexlive', 'equation editor', 'formula editor'],
+    subFeatures: [
+      { id: 'image', name: { zh: '图片公式识别', en: 'Image formula OCR' }, keywords: ['图片转latex', '公式ocr', 'image to latex'] },
+      { id: 'pdf', name: { zh: 'PDF 公式识别', en: 'PDF formula OCR' }, keywords: ['pdf转latex', 'pdf公式识别', 'pdf to latex'] },
+      { id: 'assistant', name: { zh: 'AI 公式助手', en: 'AI formula assistant' }, keywords: ['ai公式', '公式生成', 'ai latex'] },
+    ],
+    icon: 'Calculator',
     priority: 'P1',
     isNew: true,
   },
@@ -412,6 +440,19 @@ const RAW_TOOLS: ToolMeta[] = [
   },
 
   // ---------------- 图像处理 ----------------
+  {
+    id: 'text-to-handwriting',
+    name: '手写文稿生成',
+    nameEn: 'Text to Handwriting',
+    category: 'image',
+    description: '将中英文文字排成手写文稿，自定义字体、纸张与墨色，自动分页并导出 PNG 或 PDF。',
+    descriptionEn: 'Turn text into handwritten pages with custom fonts, paper, and ink, then export PNG or a multipage PDF.',
+    tags: ['手写体', '文本转图片', '信纸', '手写字体', 'handwriting', 'png', 'pdf'],
+    aliases: ['文字转手写', '手写体文稿生成器', '手写模拟器', 'text to handwriting'],
+    icon: 'NotebookPen',
+    priority: 'P1',
+    isNew: true,
+  },
   {
     id: 'image-toolkit',
     name: '图片工作台',
@@ -446,6 +487,19 @@ const RAW_TOOLS: ToolMeta[] = [
 
   // ---------------- 网络工具 ----------------
   {
+    id: 'nginx-config',
+    name: 'Nginx 配置生成器',
+    nameEn: 'Nginx Config Generator',
+    category: 'network',
+    description: '为多个站点生成 Nginx 配置，支持 HTTPS、反向代理、PHP、Django、Docker 和静态站点，实时预览并打包下载。',
+    descriptionEn: 'Generate multi-site Nginx configurations for HTTPS, reverse proxies, PHP, Django, Docker, and static sites. Preview and download the files as a ZIP.',
+    tags: ['nginx', 'nginx.conf', '反向代理', 'https', 'certbot', 'docker'],
+    aliases: ['nginxconfig', 'nginx配置', 'nginx配置生成', 'reverse proxy'],
+    icon: 'Server',
+    priority: 'P1',
+    isNew: true,
+  },
+  {
     id: 'ip-toolkit',
     subFeatures: [
     { id: 'query', name: { zh: '归属查询', en: 'IP Lookup' }, keywords: ['ip查询', '归属地', 'ipwho'] },
@@ -467,23 +521,6 @@ const RAW_TOOLS: ToolMeta[] = [
     featured: true,
   },
   {
-    id: 'ua-toolkit',
-    subFeatures: [
-    { id: 'random', name: { zh: '随机 UA', en: 'Random UA' }, keywords: ['useragent', '伪造ua'] },
-    { id: 'collection', name: { zh: 'UA 大全', en: 'UA Library' }, keywords: ['ua列表', 'user-agent 示例'] },
-    { id: 'parser', name: { zh: 'UA 解析', en: 'UA Parser' }, keywords: ['解析ua', '识别浏览器', 'user-agent解析'] },
-    ],
-    name: 'UA 工具箱',
-    nameEn: 'User-Agent Toolkit',
-    category: 'network',
-    description: '随机生成、按平台查询常用 User-Agent 大全、粘贴解析浏览器与设备信息，三种 UA 工具合为一箱。',
-    descriptionEn: 'Three UA tools in one kit: random User-Agent generation, a curated UA library by platform, and paste-to-parse browser, OS, and device details.',
-    tags: ['useragent', 'ua', '随机', '浏览器', '设备', '伪造', '爬虫', '解析', '大全'],
-    aliases: ['ua', 'useragent', 'ua随机生成', '随机ua', '随机useragent', 'ua生成器', '常用ua', 'ua大全', 'useragent大全', '常用user-agent', 'ua解析', '解析ua', 'user-agent解析'],
-    icon: 'ScanSearch',
-    priority: 'P1',
-  },
-  {
     id: 'webmaster-toolkit',
     subFeatures: [
     { id: 'robots', name: { zh: 'robots.txt', en: 'robots.txt' }, keywords: ['爬虫', 'seo', 'robots'] },
@@ -502,16 +539,19 @@ const RAW_TOOLS: ToolMeta[] = [
   {
     id: 'browser-toolkit',
     subFeatures: [
-    { id: 'info', name: { zh: '浏览器信息', en: 'Browser Info' }, keywords: ['navigator', '指纹', '屏幕'] },
-    { id: 'cookie', name: { zh: 'Cookie', en: 'Cookie' }, keywords: ['cookie查看', 'cookie编辑'] },
+      { id: 'info', name: { zh: '浏览器信息', en: 'Browser Info' }, keywords: ['navigator', '指纹', '屏幕'] },
+      { id: 'cookie', name: { zh: 'Cookie', en: 'Cookie' }, keywords: ['cookie查看', 'cookie编辑'] },
+      { id: 'random', name: { zh: '随机 UA', en: 'Random UA' }, keywords: ['ua随机生成', '随机ua', '随机useragent', 'ua生成器', '伪造ua', 'random user-agent'] },
+      { id: 'collection', name: { zh: 'UA 大全', en: 'UA Library' }, keywords: ['常用ua', 'ua大全', 'ua列表', 'useragent大全', '常用user-agent', 'user-agent 示例'] },
+      { id: 'parser', name: { zh: 'UA 解析', en: 'UA Parser' }, keywords: ['ua解析', '解析ua', '识别浏览器', 'user-agent解析', 'user-agent parser'] },
     ],
     name: '浏览器检测工具箱',
     nameEn: 'Browser Toolkit',
     category: 'network',
-    description: '查看当前浏览器的 UA、屏幕、时区、语言、显卡渲染器等环境信息，或解析本站可读 Cookie 与 Cookie 头字符串，全程本地处理。',
-    descriptionEn: 'Inspect the current browser environment — UA, screen, time zone, languages, GPU renderer — or read this site\'s cookies and parse Cookie headers, all processed locally.',
-    tags: ['浏览器', '信息', 'navigator', '屏幕', 'webgl', 'ua', 'cookie', '会话', '解析'],
-    aliases: ['浏览器信息', '我的浏览器', '浏览器检测', 'cookie查询', '查看cookie', 'cookie解析'],
+    description: '检测浏览器的屏幕、时区及 WebGL 等环境信息，查看本站可读 Cookie 和解析 Cookie 头，并支持随机生成、查阅和解析 User-Agent。',
+    descriptionEn: 'Inspect browser details such as screen, time zone, and WebGL, view readable site cookies and parse Cookie headers, or generate, browse, and parse User-Agent strings.',
+    tags: ['浏览器', '信息', 'navigator', '屏幕', 'webgl', 'ua', 'cookie', '会话', '解析', 'useragent', '随机', '设备', '伪造', '爬虫', '大全'],
+    aliases: ['浏览器信息', '我的浏览器', '浏览器检测', 'cookie查询', '查看cookie', 'cookie解析', 'UA 工具箱', 'User-Agent Toolkit', 'ua', 'useragent', 'ua随机生成', '随机ua', '随机useragent', 'ua生成器', '常用ua', 'ua大全', 'useragent大全', '常用user-agent', 'ua解析', '解析ua', 'user-agent解析'],
     icon: 'MonitorSmartphone',
     priority: 'P1',
     sensitive: true,
@@ -639,6 +679,7 @@ const CJK_INITIAL_PINYIN: Record<string, string> = {
   颜: 'yan',
   种: 'zhong',
   屏: 'ping',
+  手: 'shou',
   文: 'wen',
   数: 'shu',
   时: 'shi',
@@ -653,16 +694,18 @@ const CJK_INITIAL_PINYIN: Record<string, string> = {
   虚: 'xu',
 };
 
+const LATIN_OR_DIGIT = /^[a-z0-9]/i;
+
 const pinyinSortKey = (name: string): string => {
   const first = name.charAt(0);
-  if (/[a-z]/i.test(first)) return name.toLowerCase();
+  if (LATIN_OR_DIGIT.test(first)) return name.toLowerCase();
   const pinyin = CJK_INITIAL_PINYIN[first];
   return pinyin ? `${pinyin}\u0000${name}` : `\uffff${name}`;
 };
 
 /** 新增工具的汉字首字若不在拼音表中，排序会退到末尾，用测试提醒补表。 */
 export const hasSortPinyin = (name: string): boolean =>
-  /[a-z]/i.test(name.charAt(0)) || name.charAt(0) in CJK_INITIAL_PINYIN;
+  LATIN_OR_DIGIT.test(name) || name.charAt(0) in CJK_INITIAL_PINYIN;
 
 export const compareToolName = (a: { name: string }, b: { name: string }): number => {
   const keyA = pinyinSortKey(a.name);
@@ -699,6 +742,7 @@ export const TOOL_MAP = new Map<string, ToolMeta>(TOOLS.map((tool) => [tool.id, 
 
 /** 同类工具陆续合并为工具箱，保留旧链接、收藏与最近使用的兼容映射。 */
 export const LEGACY_TOOL_IDS: Record<string, string> = {
+  'text-to-ascii': 'text-toolkit',
   'json-to-code': 'json-toolkit',
   'image-compress': 'image-toolkit',
   'image-convert': 'image-toolkit',
@@ -740,9 +784,11 @@ export const LEGACY_TOOL_IDS: Record<string, string> = {
   'mqtt-cheatsheet': 'dev-reference',
   'virtual-card': 'identity-toolkit',
   'virtual-address': 'identity-toolkit',
-  'random-ua': 'ua-toolkit',
-  'ua-collection': 'ua-toolkit',
-  'ua-parser': 'ua-toolkit',
+  'color-converter': 'design-toolkit',
+  'ua-toolkit': 'browser-toolkit',
+  'random-ua': 'browser-toolkit',
+  'ua-collection': 'browser-toolkit',
+  'ua-parser': 'browser-toolkit',
   'sql-formatter': 'code-format-toolkit',
   'web-formatter': 'code-format-toolkit',
   'html-entities': 'code-format-toolkit',
@@ -794,6 +840,7 @@ export const resolveToolId = (id: string): string => LEGACY_TOOL_IDS[id] ?? id;
 
 /** 旧工具 ID → 合并后工具箱内的页签 mode，保证 /tools/jwt-decoder 直达 JWT 页签。 */
 export const LEGACY_TOOL_MODES: Record<string, string> = {
+  'text-to-ascii': 'ascii',
   'json-to-code': 'code',
   'image-compress': 'compress',
   'image-convert': 'convert',
@@ -828,6 +875,8 @@ export const LEGACY_TOOL_MODES: Record<string, string> = {
   'jwt-decoder': 'jwt',
   'virtual-card': 'card',
   'virtual-address': 'address',
+  'color-converter': 'color',
+  'ua-toolkit': 'random',
   'random-ua': 'random',
   'ua-collection': 'collection',
   'ua-parser': 'parser',
@@ -967,15 +1016,21 @@ export const subFeatureName = (sub: SubFeatureMeta, locale: Locale): string =>
   locale === 'zh' ? sub.name.zh : sub.name.en;
 
 export const searchToolTargets = (query: string, locale: Locale = 'zh', limit = 12): ToolTargetHit[] => {
-  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const phrase = query.trim().toLowerCase();
+  const terms = phrase.split(/\s+/).filter(Boolean);
   const hits: ToolTargetHit[] = [];
   for (const tool of searchTools(query, locale)) {
-    const matched = terms.length === 0 ? [] : (tool.subFeatures ?? []).filter((sub) => {
-      const hay = [sub.name.zh, sub.name.en, ...(sub.keywords ?? [])].join(' ').toLowerCase();
-      return terms.some((term) => hay.includes(term));
-    });
+    const matched = terms.length === 0 ? [] : (tool.subFeatures ?? [])
+      .map((sub) => {
+        const labels = [sub.name.zh, sub.name.en, ...(sub.keywords ?? [])].map((label) => label.toLowerCase());
+        const score = labels.some((label) => label.includes(phrase)) ? 2
+          : Number(terms.some((term) => labels.some((label) => label.includes(term))));
+        return { sub, score };
+      })
+      .filter(({ score }) => score > 0)
+      .sort((a, b) => b.score - a.score);
     hits.push({ tool });
-    for (const sub of matched.slice(0, 2)) hits.push({ tool, sub });
+    for (const { sub } of matched.slice(0, 2)) hits.push({ tool, sub });
     if (hits.length >= limit) break;
   }
   return hits.slice(0, limit);

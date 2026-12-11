@@ -30,7 +30,7 @@ describe('展示排序（自动）', () => {
     }
   });
 
-  test('每个工具名的首字都可排序（拉丁字母或已登记的汉字）', () => {
+  test('每个工具名的首字都可排序（数字、拉丁字母或已登记的汉字）', () => {
     const missing = TOOLS.filter((tool) => !hasSortPinyin(tool.name)).map((tool) => tool.name);
     expect(missing).toEqual([]);
   });
@@ -165,6 +165,29 @@ describe('HTML 工具并入代码格式化工具箱', () => {
   });
 });
 
+describe('UA 与颜色工具合并', () => {
+  test.each([
+    ['ua-toolkit', 'browser-toolkit', 'random'],
+    ['random-ua', 'browser-toolkit', 'random'],
+    ['ua-collection', 'browser-toolkit', 'collection'],
+    ['ua-parser', 'browser-toolkit', 'parser'],
+    ['color-converter', 'design-toolkit', 'color'],
+  ])('旧链接 %s 直达 %s 的 %s 页签', (id, toolId, mode) => {
+    expect(resolveToolTarget(id)).toEqual({ toolId, mode });
+    expect(TOOLS.some((tool) => tool.id === id)).toBe(false);
+  });
+
+  test.each([
+    ['颜色转换', 'design-toolkit', 'color'],
+    ['Color Converter', 'design-toolkit', 'color'],
+    ['随机UA', 'browser-toolkit', 'random'],
+    ['UA 大全', 'browser-toolkit', 'collection'],
+    ['UA Parser', 'browser-toolkit', 'parser'],
+  ])('搜索 %s 可直达目标页签', (query, toolId, mode) => {
+    expect(searchToolTargets(query).some(({ tool, sub }) => tool.id === toolId && sub?.id === mode)).toBe(true);
+  });
+});
+
 describe('WebSocket 测试并入 API 工作台', () => {
   test('旧链接解析到 websocket 页签', () => {
     expect(resolveToolTarget('websocket-client')).toEqual({ toolId: 'http-simulator', mode: 'websocket' });
@@ -235,6 +258,8 @@ describe('搜索直达子功能页签', () => {  test('“JWT” 命中加解密
 describe('工作台整合入口', () => {
   test('旧入口直接定位合并后的页签', () => {
     expect(resolveToolTarget('json-to-code')).toEqual({ toolId: 'json-toolkit', mode: 'code' });
+    expect(resolveToolTarget('text-to-ascii')).toEqual({ toolId: 'text-toolkit', mode: 'ascii' });
+    expect(searchToolTargets('文字转字符画').some(({ tool, sub }) => tool.id === 'text-toolkit' && sub?.id === 'ascii')).toBe(true);
     for (const mode of ['compress', 'convert', 'base64']) {
       expect(resolveToolTarget(`image-${mode}`)).toEqual({ toolId: 'image-toolkit', mode });
     }

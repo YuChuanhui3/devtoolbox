@@ -37,15 +37,15 @@ export function useDraftAutosave(
     if (!context?.draftEnabled || !dirtyRef.current) return;
     const snapshot = serializeRef.current();
     if (snapshot === null) {
-      removeToolDraft(context.tool.id);
+      removeToolDraft(context.draftToolId);
     } else {
-      saveToolDraft(context.tool.id, snapshot);
+      saveToolDraft(context.draftToolId, snapshot);
     }
   }, []);
 
   useEffect(() => {
     if (!toolContext?.draftEnabled || !dirtyRef.current) return;
-    const toolId = toolContext.tool.id;
+    const toolId = toolContext.draftToolId;
     const timer = window.setTimeout(() => {
       const snapshot = serializeRef.current();
       if (snapshot === null) {

@@ -9,7 +9,7 @@ import { convertColor } from '@/lib/color';
 
 const PRESETS = ['#2196F3', '#0F172A', '#F43F5E', '#22C55E', '#F59E0B', '#8B5CF6', '#06B6D4', '#111827'];
 
-export default function ColorTool() {
+export default function ColorPanel() {
   const { t } = useI18n();
   const [input, setInput] = useState('#2196F3');
 
