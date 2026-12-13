@@ -27,6 +27,14 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run test:run
+      - name: Check GitHub About counts
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          REPO_ABOUT="$(gh repo view "$GITHUB_REPOSITORY" --json description --jq .description)"
+          export REPO_ABOUT
+          node_modules/.bin/vite-node scripts/check-about.ts
       - run: npm run build
 
   build:

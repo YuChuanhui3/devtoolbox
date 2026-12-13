@@ -52,10 +52,10 @@ interface QrResult {
   error: ToolError | null;
 }
 
-export default function QrGeneratorTool() {
+export default function QrGeneratorTool({initial=''}:{initial?:string}={}) {
   const { t } = useI18n();
   const toast = useToast();
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(initial);
   const [style, setStyle] = useState<QrStyle>(QR_DEFAULT_STYLE);
   const [pngBusy, setPngBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);

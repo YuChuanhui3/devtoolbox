@@ -16,7 +16,11 @@ import { formatBytes } from '@/lib/number';
 import { formatLabelForMime, replaceExtension, compressImage } from '@/lib/image';
 import type { ImagePreviewState } from '@/types/image';
 
-type OutputMime = 'image/webp' | 'image/jpeg' | 'image/png';
+import {surface,iconEntry,encodeIco} from '@/lib/ico'
+import {frames,animated} from '@/lib/animation'
+import GifFrames from './GifFrames'
+const sizes=[16,32,48,64,128,256]
+type OutputMime = 'image/x-icon'|'image/gif'|'image/avif'| 'image/webp' | 'image/jpeg' | 'image/png';
 
 function inputFormatLabel(file: File): string {
   const extension = file.name.split('.').pop()?.toUpperCase();
@@ -26,6 +30,8 @@ function inputFormatLabel(file: File): string {
 
 export default function ImageConvertTool() {
   const { t } = useI18n();
+ const [selected,choose]=useState(sizes)
+ const [timing,update]=useState(new Map<File,number[]>())
   const files = useImageFiles();
 
   const [target, setTarget] = useState<OutputMime>('image/webp');
@@ -50,8 +56,17 @@ export default function ImageConvertTool() {
 
   const convertAll = () =>
     batch.processAll(
-      (_file, bitmap) =>
-        compressImage(bitmap, { kind: 'direct', mime: target }, { quality: quality / 100, maxWidth: 0, background }),
+      async(file,bitmap)=>{
+ if(target==='image/x-icon'){
+ const width=Math.max(...selected)
+ return {width,height:width,mime:target,blob:new Blob([encodeIco(await Promise.all(selected.map(s=>iconEntry(bitmap,s))))],{type:target})}
+ }
+ if(target==='image/gif'||target==='image/avif'){
+ const {width:w,height:h}=bitmap,ctx=surface(w,h);ctx.drawImage(bitmap,0,0)
+ const bytes=target==='image/avif'?await (await import('@/lib/avif')).avif(ctx.getImageData(0,0,w,h),quality):animated(file.type==='image/gif'||/\.gif$/i.test(file.name)?frames(await file.arrayBuffer()):[{data:new Uint8ClampedArray(ctx.getImageData(0,0,w,h).data),w,h,delay:100}],timing.get(file))
+ return {width:w,height:h,mime:target,blob:new Blob([bytes],{type:target})}
+ }
+ return compressImage(bitmap, { kind: 'direct', mime: target }, { quality: quality / 100, maxWidth: 0, background })},
       { success: t({ zh: '格式转换完成', en: 'Format converted' }) },
     );
 
@@ -64,7 +79,7 @@ export default function ImageConvertTool() {
         <ImageDropzone
           onFiles={files.addFiles}
           multiple
-          hint={t({ zh: '支持 JPG / PNG / WebP / GIF / BMP，最多 20 张，单张不超过 20MB', en: 'JPG / PNG / WebP / GIF / BMP supported, up to 20 images, 20MB each' })}
+          hint={t({ zh: '支持 JPG / PNG / WebP / GIF / BMP / ICO / AVIF，最多 20 张，单张不超过 20MB', en: 'JPG / PNG / WebP / GIF / BMP / ICO / AVIF supported, up to 20 images, 20MB each' })}
         />
       </Panel>
 
@@ -77,6 +92,9 @@ export default function ImageConvertTool() {
       ) : null}
 
       <Panel title={t({ zh: '转换参数', en: 'Conversion settings' })} bodyClassName="space-y-4 p-4">
+<p className="text-xs text-ink-3">{t({zh:'仅支持 PNG 内嵌式 ICO。GIF 输出保留全帧并循环播放，静态格式取首帧。',en:'PNG-based ICO only. GIF output loops all frames. Still formats use the first frame.'})}</p>
+ {target==='image/x-icon'&&<div className="flex flex-wrap gap-3">{sizes.map(s=><label key={s}><input type="checkbox" checked={selected.includes(s)} disabled={selected.length===1&&selected.includes(s)} onChange={e=>choose(e.target.checked?[...selected,s]:selected.filter(n=>n!==s))}/> {s}px</label>)}</div>}
+ {files.items.filter(({file})=>file.type==='image/gif'||/\.gif$/i.test(file.name)).map(({id,file})=><GifFrames key={id} file={file} delays={timing.get(file)??[]} change={d=>{update(new Map(timing).set(file,d));setTarget('image/gif')}}/>)}
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label htmlFor="convert-target" className="text-xs text-ink-3">
@@ -92,7 +110,7 @@ export default function ImageConvertTool() {
               <option value="image/webp">WebP</option>
               <option value="image/jpeg">JPG</option>
               <option value="image/png">PNG</option>
-            </Select>
+            <option value="image/x-icon">ICO</option><option value="image/gif">GIF</option><option value="image/avif">AVIF</option></Select>
           </div>
 
           <div>
@@ -110,10 +128,10 @@ export default function ImageConvertTool() {
               value={quality}
               onChange={(event) => setQuality(Number(event.target.value))}
               className="mt-2 w-full accent-[var(--accent)]"
-              disabled={target === 'image/png'}
+              disabled={['image/png', 'image/x-icon', 'image/gif'].includes(target)}
             />
-            {target === 'image/png' ? (
-              <p className="mt-1 text-[10px] text-ink-3">{t({ zh: 'PNG 为无损格式，质量参数不生效', en: 'PNG is lossless; the quality setting has no effect' })}</p>
+            {['image/png', 'image/x-icon', 'image/gif'].includes(target) ? (
+              <p className="mt-1 text-[10px] text-ink-3">{t({ zh: '当前格式不使用质量参数', en: 'The quality setting does not apply to this format' })}</p>
             ) : null}
           </div>
 
@@ -242,8 +260,8 @@ export default function ImageConvertTool() {
       <div className="flex items-center justify-center gap-2 text-[11px] text-ink-3">
         <ImageDown className="h-3.5 w-3.5" aria-hidden="true" />
         {t({
-          zh: '输出格式支持 JPG / PNG / WebP；GIF 会转换为静态图片，BMP 会被浏览器解码后重新编码。',
-          en: 'Output supports JPG / PNG / WebP; GIF becomes a still image and BMP is decoded by the browser and re-encoded.',
+          zh: '输出支持 JPG / PNG / WebP / ICO / GIF / AVIF；GIF 输出保留动画，其他格式取首帧。',
+          en: 'Output supports JPG / PNG / WebP / ICO / GIF / AVIF. GIF output preserves animation; other formats use the first frame.',
         })}
       </div>
 

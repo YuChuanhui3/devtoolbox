@@ -7,7 +7,7 @@
 
 **Live site: <https://YuChuanhui3.github.io/devtoolbox/>**
 
-DevToolbox is a free, open-source online toolbox for developers: **37 tool pages** for JSON formatting, encoding & encryption, hashing, regex testing, image compression, QR codes, timestamps, UUIDs, Markdown, local file transfer and more. Local conversions keep your content on your device. No account or backend is required for local tools. The optional LaTeX OCR and AI features use Puter, and the optional LAN pairing service relays WebRTC setup messages. The interface is fully bilingual (English / 中文) with instant switching.
+DevToolbox is a free, open-source online toolbox for developers: **38 tool pages** for JSON formatting, encoding & encryption, hashing, regex testing, image compression, QR codes, timestamps, UUIDs, Markdown, local file transfer and more. Local conversions keep your content on your device. No account or backend is required for local tools. The optional LaTeX OCR and AI features use Puter, and the optional LAN pairing service relays WebRTC setup messages. The interface is fully bilingual (English / 中文) with instant switching.
 
 ## Why DevToolbox
 
@@ -17,15 +17,15 @@ DevToolbox is a free, open-source online toolbox for developers: **37 tool pages
 - **Peer-to-peer LAN file transfer** — WebRTC DataChannel file/transfer between phone and desktop on the same Wi-Fi, no server in between.
 - **Built for daily use** — global search (`⌘/Ctrl + K`), favorites, recent tools, auto-saved drafts, light/dark/system theme, per-tool code splitting.
 
-## Tool Categories (37 pages)
+## Tool Categories (38 pages)
 
 | Category | Count | Representative tools |
 |---|---|---|
 | Encoding & Encryption 编码加密 | 4 | Codec Toolkit (Base64/URL/Unicode/Hex/JS-escape/Base32-62/Gzip/Morse on one shared input), Hash & Password Toolkit (MD5/SHA, bcrypt/scrypt, htpasswd), Cipher Toolkit (AES, DES/3DES/RC4, RSA, JWT), 2FA Authenticator (TOTP codes and setup QR codes) |
 | Developer Utilities 开发调试 | 12 | Frontend Design Toolkit (radius, gradient, clip path, divider, neumorphism, color conversion), Developer Reference handbook (status codes/headers/methods/ports/MIME/Linux/MQTT), Random Toolkit (UUID/number/password), Regex Toolkit, Link Parser Toolkit (vmess/thunder/magnet/Type7), Dev Calc Toolkit (radix/size/CRC/PPI), Code Formatter Toolkit, Identity Generator, plus timestamp, URL parser, cron, diff, SSL cert, API Workbench (collections and environments, parameter table, GraphQL and multipart, OAuth 2.0, scripts and test assertions, WebSocket and SSE, OpenAPI / Postman / HAR exchange, code generation, local mock, load test), curl-to-code, text & code diff toolkit |
 | Data Formats 数据格式 | 1 | JSON Toolkit (format/minify/validate + JSONPath query + Schema + structural diff + nine-format converter JSON/XML/YAML/CSV/NDJSON/Markdown/SQL/Properties/Query with batch file conversion, all on one shared input), JSON to Java/TS/Go entities |
-| Network Tools 网络工具 | 9 | Nginx Config Generator, IP Toolkit (egress IP, geo lookup, subnet mask, IP↔number, random IP/MAC), Site Diagnosis Toolkit (DNS/NS/links/SEO/headers/WebCheck on one shared URL), Webmaster Toolkit (robots.txt + shields badge), Browser Toolkit (environment info, cookies, UA generation, library, and parsing), API Workbench (including curl to code), File Transfer Toolkit (LAN WebRTC drop, phone-as-QR-scanner, air-gapped QR send / receive / salvage) |
-| Image Tools 图像处理 | 7 | Image compressor, format converter (JPG/PNG/WebP), image ↔ Base64, image to ASCII, QR code generator, stamp generator |
+| Network Tools 网络工具 | 9 | Nginx Config Generator, IP Toolkit (egress IP, geo lookup, subnet mask, IP↔number, random IP/MAC), Site Diagnosis Toolkit (DNS/NS/links/SEO/headers/WebCheck on one shared URL), Webmaster Toolkit (robots.txt + shields badge), Browser Toolkit (environment info, cookies, UA generation, library, parsing, local environment scoring and opt-in DNS checks), API Workbench (including curl to code), File Transfer Toolkit (LAN WebRTC drop, phone-as-QR-scanner, air-gapped QR send / receive / salvage) |
+| Image Tools 图像处理 | 8 | Image compressor, format converter (JPG/PNG/WebP/ICO/GIF/AVIF), image ↔ Base64, image to ASCII, Favicon Generator, QR Toolkit (generate, scan, batch ZIP, templates), stamp generator, Text to Handwriting (DOCX text import, adjustable handwriting, print-ready PNG and PDF) |
 | Text Tools 文本处理 | 1 | Text Toolkit: counter, occurrence ranking, sort, dedupe, case converter, multi-line processor, diff, and a Text to ASCII Art tab with FIGlet fonts, filters, TXT and PNG exports |
 | Markdown, Mermaid & LaTeX | 3 | Live Markdown editor, Mermaid diagrams with SVG/PNG export, and LaTeX equations with Word export and optional OCR |
 
@@ -64,16 +64,17 @@ Distributed under the **MIT License**. See [LICENSE](./LICENSE).
 
 # 中文说明
 
-一个纯前端、本地优先的开发者在线工具箱。覆盖编码加密、开发调试、Markdown、数据格式、图像处理、网络工具与文本处理，共 **37 个高频工具箱**。分类与分类内工具均按名称拼音首字母自动排序。界面支持中文 / English 双语切换。
+一个纯前端、本地优先的开发者在线工具箱。覆盖编码加密、开发调试、Markdown、数据格式、图像处理、网络工具与文本处理，共 **38 个高频工具箱**。分类与分类内工具均按名称拼音首字母自动排序。界面支持中文 / English 双语切换。
 
 没有账号、没有后端、没有第三方统计脚本。文本、JSON、图片等内容默认在浏览器内处理，不会上传服务器；收藏、最近使用与草稿仅保存在本机 `localStorage`。
 
 ## 功能特性
 
 - **全局搜索**：`⌘ / Ctrl + K` 唤起，支持名称、别名、标签与描述搜索，键盘上下选择、Enter 打开。
-- **中英双语**：设置或顶栏一键切换 中文 / English，即时生效无需刷新；37 个工具页、错误提示、参考数据（端口、HTTP 状态码、Linux 命令等）全量双语，搜索中英互通；选择持久化到本机并同步 `<html lang>`，非中文浏览器首次访问默认英文。
+- **中英双语**：设置或顶栏一键切换 中文 / English，即时生效无需刷新；38 个工具页、错误提示、参考数据（端口、HTTP 状态码、Linux 命令等）全量双语，搜索中英互通；选择持久化到本机并同步 `<html lang>`，非中文浏览器首次访问默认英文。
 - **工具分类**：编码加密、开发调试、Markdown、数据格式、图像处理、网络工具、文本处理七大分类，按名称拼音首字母排序。
-- **工具箱合并**：功能相似的工具已合并为工具箱页（顶部标签切换、共享输入、Keep-alive 不丢状态），37 个页面吸收原 70+ 独立工具，旧链接 `/tools/*` 自动重定向。
+- **工具箱合并**：功能相似的工具已合并为工具箱页（顶部标签切换、共享输入、Keep-alive 不丢状态），38 个页面吸收原 70+ 独立工具，旧链接 `/tools/*` 自动重定向。
+- **手写文稿生成**：本地导入 DOCX 正文（不保留 Word 样式和图片），可选白纸蓝墨、米色信纸或自定义字体与纸张。手写拟真支持位置、字形、旋转、墨色和汉字涂改。打印模式支持 A3–A6、自定义毫米尺寸及 150 / 300 / 600 DPI，支持逐页图片和合并 PDF。高精度大幅面输出需要更多内存。
 - **收藏与最近使用**：收藏工具、记录最近访问，刷新后仍然保留。
 - **主题模式**：浅色 / 深色 / 跟随系统，首次绘制前应用主题，避免闪烁。
 - **统一工具页模板**：输入、参数、操作、结果、错误、相关工具保持一致交互。
@@ -119,7 +120,7 @@ JSON 工具箱（格式化/压缩/校验 + JSONPath 查询 + Schema 校验生成
 
 ### 网络工具（9）
 
-IP 与网络地址工具箱（出口 IP / 归属地 / 定位地图 / IP↔数字 / 子网掩码 / 随机 IP / MAC，共享一个 IP 输入）、网站诊断工具箱（DNS 记录 / NS 与注册 / 内外链 / SEO / 响应头 / WebCheck，共享一个 URL 输入）、站长工具（robots.txt + 徽章）、浏览器检测工具箱（环境信息 / Cookie / 随机 UA / UA 大全 / UA 解析），以及 API 工作台、MCP 调试工具（Streamable HTTP / SSE，支持工具、资源与提示词）、网页自动刷新、文件传输工具箱（局域网互传含手机充当扫码器与文本二维码回传 / 二维码发送与接收合并页签 / 截图录屏回收，三个页签）。
+IP 与网络地址工具箱（出口 IP / 归属地 / 定位地图 / IP↔数字 / 子网掩码 / 随机 IP / MAC，共享一个 IP 输入）、网站诊断工具箱（DNS 记录 / NS 与注册 / 内外链 / SEO / 响应头 / WebCheck，共享一个 URL 输入）、站长工具（robots.txt + 徽章）、浏览器检测工具箱（环境信息 / Cookie / 随机 UA / UA 大全 / UA 解析 / 环境自检，DNS 连通性仅在点击后查询），以及 API 工作台、MCP 调试工具（Streamable HTTP / SSE，支持工具、资源与提示词）、网页自动刷新、文件传输工具箱（局域网互传含手机充当扫码器与文本二维码回传 / 二维码发送与接收合并页签 / 截图录屏回收，三个页签）。
 
 Nginx 配置生成器支持多站点、HTTPS、反向代理、PHP / Django 等预设，提供配置预览、ZIP 打包、分享链接和部署命令。生成逻辑改编自 [DigitalOcean NGINXConfig](https://github.com/digitalocean/nginxconfig.io/tree/dd290c0b706b8a8c2f86cfbffaae9c17715b431d)，保留 [MIT 许可](src/tools/nginx-config/upstream/LICENSE)。
 
@@ -177,7 +178,7 @@ src/
 ├── lib/                 # 纯函数与浏览器能力封装（JSON、编码、转换、图片等）
 ├── pages/               # 首页、全部工具、分类、收藏、最近、关于、隐私
 ├── store/               # Zustand 全局状态
-├── tools/               # 37 个工具箱页组件，按工具独立分包
+├── tools/               # 38 个工具箱页组件，按工具独立分包
 └── workers/             # JSON 转代码 Web Worker
 ```
 
@@ -259,13 +260,13 @@ MCP_LOCAL_ENDPOINT=http://127.0.0.1:8766/mcp npm run dev
 ### 单文件离线包（放进目录双击就能用）
 
 ```bash
-npm run build:single   # 产物 dist-single/DevToolbox.html，约 5.3 MB，目录下不留其他文件
-npm run zip:single     # → DevToolbox-offline.zip，约 1.6 MB，解压后就是那一个 HTML
+npm run build:single   # 产物 dist-single/DevToolbox.html，约 62.5 MB，目录下不留其他文件
+npm run zip:single     # → DevToolbox-offline.zip，解压后就是那一个 HTML
 ```
 
 把这个 HTML 拷到内网共享目录、NAS 或 U 盘，双击即可打开；要经过网盘 / IM / 邮件传输就先 zip，体积降到约 30%。`vite.config.single.ts` 关掉代码分割（`inlineDynamicImports`）、`base` 改为相对路径、字体与图片全部转 data URI；`scripts/inline-single.ts` 再把唯一的一个 JS 与 CSS 写进 HTML，并清掉目录里的其余中间产物。
 
-体积主要来自各工具的懒加载依赖被并进了同一个文件：prettier 1.49 MB、terser 0.49 MB、@zxing + jsQR 0.57 MB、node-forge 0.28 MB、sql-formatter 0.28 MB、highlight.js 0.16 MB，其余库与应用代码约 1.9 MB。想再小只能按需排除工具（离线包不含懒加载，没有「不下载」这一说）。
+离线包会合并各工具的依赖、字体、图像与 AVIF 编码 WASM，体积随内置资源更新而变化；可用 `npm run zip:single` 压缩后分发。新增的图片转换、配色、繁简与拼音、Favicon 和二维码工具均可在本地使用。手写字体替换目前仅在网站构建提供本地英文 OCR，单文件版会禁用 OCR 按钮；照片叠加不受影响。
 
 不能直接把 `dist/` 拷进去双击：`file://` 下浏览器以 `origin=null` 拒绝加载外链 `<script type="module">`，也不允许 `new Worker('file://…')`。因此正则匹配与代码生成两个 Worker 改用 `?worker&inline` 打包成 blob 线程，入口在 `file://` 下自动切换 `HashRouter`（深链形如 `DevToolbox.html#/tools/json-formatter`）。
 
@@ -282,7 +283,6 @@ npm run zip:single     # → DevToolbox-offline.zip，约 1.6 MB，解压后就�
 
 ## 已知限制
 
-- 图片输出支持 JPG / PNG / WebP；GIF 仅处理首帧，BMP 由浏览器解码后重新编码。
 - 在线查询类网络工具依赖第三方公开 API 与 CORS 代理，可用性与速率受上游影响，页面内已标注；路由追踪、SSL 套件检测、证书链查询、网页截图等需要服务端能力，不在纯前端范围内。
 - 文件传输工具箱的局域网页签要求两台设备在同一 Wi-Fi / 局域网（仅 host 候选，不穿 NAT），配对信息一次性有效；断线后未完成的文件需重新发送，不支持续传。
 - 一次扫码配对需要 `npm run start:lan` / `npm run dev:lan` 提供同源内网信令；纯静态托管会自动回退为交换回执的离线配对。配对链接一次性有效，房间 5 分钟过期。

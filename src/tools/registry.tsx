@@ -43,7 +43,8 @@ export const TOOL_COMPONENTS: Record<string, LazyExoticComponent<ComponentType>>
   'text-to-handwriting': lazy(() => import('./HandwritingTool')),
   'stamp-generator': lazy(() => import('./StampGeneratorTool')),
   'image-toolkit': lazy(() => import('./ImageToolkitTool')),
-  'qr-generator': lazy(() => import('./QrGeneratorTool')),
+  'qr-toolkit': lazy(() => import('./QrToolkitTool')),
+  'favicon-generator': lazy(() => import('./FaviconTool')),
 
   // 网络工具
   'nginx-config': lazy(() => import('./NginxConfigTool')),

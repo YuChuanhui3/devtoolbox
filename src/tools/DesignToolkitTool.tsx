@@ -12,6 +12,9 @@ const tabs = [
   { value: 'divider', zh: 'SVG 分隔线', en: 'SVG divider', icon: Waves, Panel: lazy(() => import('./design-toolkit/DividerPanel')) },
   { value: 'neumorphism', zh: '新拟态', en: 'Neumorphism', icon: Circle, Panel: lazy(() => import('./design-toolkit/NeumorphismPanel')) },
   { value: 'color', zh: '颜色转换', en: 'Color Converter', icon: Palette, Panel: lazy(() => import('./design-toolkit/ColorPanel')) },
+  { value: 'palette', zh: '调色板', en: 'Palette', icon: Palette, Panel: lazy(() => import('./design-toolkit/PalettePanel')) },
+  { value: 'contrast', zh: '对比度', en: 'Contrast', icon: Palette, Panel: lazy(() => import('./design-toolkit/ContrastPanel')) },
+  { value: 'blind', zh: '色盲模拟', en: 'Color blindness', icon: Palette, Panel: lazy(() => import('./design-toolkit/BlindPanel')) },
 ] as const;
 
 export default function DesignToolkitTool() {

@@ -2,8 +2,8 @@ import { ToolError } from './errors';
 
 export const MAX_IMAGE_SIZE = 20 * 1024 * 1024;
 export const MAX_IMAGE_COUNT = 20;
-export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/bmp'];
-export const IMAGE_ACCEPT = '.jpg,.jpeg,.png,.webp,.gif,.bmp,image/jpeg,image/png,image/webp,image/gif,image/bmp';
+export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/bmp','image/avif','image/x-icon','image/vnd.microsoft.icon'];
+export const IMAGE_ACCEPT = '.jpg,.jpeg,.png,.webp,.gif,.bmp,.ico,.avif,image/jpeg,image/png,image/webp,image/gif,image/bmp';
 
 export interface OutputFormat {
   mime: string;
@@ -17,11 +17,11 @@ export const OUTPUT_FORMATS: OutputFormat[] = [
   { mime: 'image/png', extension: 'png', label: 'PNG' },
 ];
 
-const SUPPORTED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'];
+const SUPPORTED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp','avif','ico'];
 
 const IMAGE_LIMIT_HINT = {
-  zh: '支持 JPG / PNG / WebP / GIF / BMP，最多 20 张，单张不超过 20MB。',
-  en: 'JPG / PNG / WebP / GIF / BMP supported, up to 20 images, 20MB each.',
+  zh: '支持 JPG / PNG / WebP / GIF / BMP / ICO / AVIF，最多 20 张，单张不超过 20MB。',
+  en: 'JPG / PNG / WebP / GIF / BMP / ICO / AVIF supported, up to 20 images, 20MB each.',
 };
 
 export function validateImageFile(file: File): ToolError | null {
@@ -29,8 +29,8 @@ export function validateImageFile(file: File): ToolError | null {
   if (!ACCEPTED_IMAGE_TYPES.includes(file.type) && !SUPPORTED_EXTENSIONS.includes(extension)) {
     return new ToolError(
       {
-        zh: `仅支持 JPG / PNG / WebP / GIF / BMP，当前文件：${file.name}`,
-        en: `Only JPG / PNG / WebP / GIF / BMP are supported, this file: ${file.name}`,
+        zh: `仅支持 JPG / PNG / WebP / GIF / BMP / ICO / AVIF，当前文件：${file.name}`,
+        en: `Only JPG / PNG / WebP / GIF / BMP / ICO / AVIF are supported, this file: ${file.name}`,
       },
       IMAGE_LIMIT_HINT,
     );
@@ -66,6 +66,11 @@ function assertPixelBudget(source: { width: number; height: number; close?: () =
 }
 
 export async function loadImage(file: File): Promise<ImageBitmap | HTMLImageElement> {
+  if(/\.ico$/i.test(file.name)){
+ const {decodeIco}=await import('./ico')
+ const entry=decodeIco(new Uint8Array(await file.arrayBuffer())).sort((a,b)=>b.size-a.size)[0]
+ file=new File([new Uint8Array(entry.png)],'icon.png',{type:'image/png'})
+ }
   if (typeof createImageBitmap === 'function') {
     try {
       const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
@@ -350,6 +355,7 @@ export async function compressImage(
 }
 
 export function mimeToExtension(mime: string): string {
+  if(mime==='image/x-icon')return 'ico';if(mime==='image/gif'||mime==='image/avif')return mime.slice(6);
   const format = OUTPUT_FORMATS.find((item) => item.mime === mime);
   return format?.extension ?? 'img';
 }

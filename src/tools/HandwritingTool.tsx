@@ -1,3 +1,6 @@
+import PhotoPanel from './handwriting/PhotoPanel'
+import {ToolkitTabs} from '@/components/tool/ToolkitTabs'
+import {useToolkitMode} from '@/hooks/useToolkitMode'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Download, FileImage, FileText, Maximize2, PenLine, Trash2 } from 'lucide-react';
 import { ToolAlert } from '@/components/tool/ToolAlert';
@@ -12,12 +15,13 @@ import type { L10n } from '@/i18n/locale';
 import { downloadBlob } from '@/lib/download';
 import { handwritingFamily, loadHandwritingFont, type FontChoice } from './handwriting/fonts';
 import { textureOptions, loadTexture, type PaperTexture } from './handwriting/effects';
+import { withPrintDensity } from './handwriting/print';
 import { LivePaper } from './handwriting/LivePaper';
 import OutputPreview, { type OutputPage } from './handwriting/OutputPreview';
 import Settings, { type Resolution } from './handwriting/Settings';
 import Sketch from './handwriting/Sketch';
 import {
-  defaultSettings, encodeCanvas, loadImage, makeManuscript, maxPages, maxSourceLength, pageSizes, paintSheet, type Diagram, type Manuscript,
+  blueInkPreset, encodeCanvas, loadImage, makeManuscript, maxPages, maxSourceLength, sheetSize, paintSheet, type Diagram, type Manuscript,
 } from './handwriting/render';
 
 const sample = {
@@ -40,7 +44,7 @@ function Preview({ manuscript, page, onPage, loading, resolution, action }: {
   const index = Math.max(0, Math.min(page, pageCount - 1));
   return <Panel title={t({ zh: '纸张预览', en: 'Page preview' })} actions={action} noPadding
     footer={manuscript && <div className="flex flex-wrap items-center justify-between gap-2">
-      <span className="text-xs text-ink-3">{t({ zh: `导出倍率 ${resolution}×`, en: `${resolution}× export` })}</span>
+      <span className="text-xs text-ink-3">{manuscript?.settings.mode === 'print' ? manuscript.settings.dpi + ' DPI' : t({ zh: `导出倍率 ${resolution}×`, en: `${resolution}× export` })}</span>
       <div className="flex items-center gap-1">
         {pageCount > 1 && <Button size="sm" variant="ghost" aria-label={t({ zh: '上一页', en: 'Previous page' })}
           className="px-2" disabled={index === 0} onClick={() => onPage(index - 1)}><ChevronLeft size={16} aria-hidden="true" /></Button>}
@@ -63,21 +67,21 @@ export default function HandwritingTool() {
   const { t } = useI18n();
   const context = useToolContext();
   const [text, setText] = useState(() => (context?.initialInput || t(sample)).slice(0, maxSourceLength));
-  const [settings, setSettings] = useState(defaultSettings);
+  const [settings, setSettings] = useState(blueInkPreset);
   const textureOption = settings.specialEffect ? textureOptions[settings.specialEffect.group][settings.specialEffect.variant] : undefined;
   const [texture, setTexture] = useState<PaperTexture>();
   const [failedTexture, setFailedTexture] = useState<typeof textureOption>();
   const selectedTexture = texture && texture.option === textureOption ? texture : null;
   const missingTexture = Boolean(textureOption && !selectedTexture);
   const texturePending = missingTexture && failedTexture !== textureOption;
-  const [font, setFont] = useState<FontChoice>('auto');
-  const [fontLoad, setFontLoad] = useState<{ choice: FontChoice; state: FontState }>({ choice: 'auto', state: 'loading' });
+  const [font, setFont] = useState<FontChoice>('apple');
+  const [fontLoad, setFontLoad] = useState<{ choice: FontChoice; state: FontState }>({ choice: 'apple', state: 'loading' });
   const fontState = fontLoad.choice === font ? fontLoad.state : 'loading';
   const [customFont, setCustomFont] = useState<{ face: FontFace; name: string }>();
   const [background, setBackground] = useState<{ image: HTMLImageElement; name: string }>();
   const [loadingFont, setLoadingFont] = useState(false);
   const [loadingImage, setLoadingImage] = useState(false);
-  const [resolution, setResolution] = useState<Resolution>('3');
+  const [resolution, setResolution] = useState<Resolution>('1');
   const [sketchOpen, setSketchOpen] = useState(false);
   const [diagram, setDiagram] = useState<Diagram | null>(null);
   const [previewPage, setPreviewPage] = useState(0);
@@ -136,6 +140,26 @@ export default function HandwritingTool() {
     setPreviewPage(0);
   }
 
+  const wordInput = useRef<HTMLInputElement>(null);
+  const [reading, setReading] = useState(false);
+  async function importWord(file: File) {
+    setReading(true);
+    setError(undefined);
+    try {
+      if (file.size > 20 * 1024 ** 2) throw Error('Too large');
+      const { readDocument } = await import('./handwriting/document');
+      const body = readDocument(new Uint8Array(await file.arrayBuffer()));
+      if (!body.trim()) throw Error('Empty');
+      if (body.length > maxSourceLength) {
+        setError({ zh: '文档超出 24000 字符，请拆分后导入。', en: 'Split the document into parts of up to 24,000 characters.' });
+      } else editText(body);
+    } catch {
+      setError({ zh: '无法读取正文，请选择 20 MB 以内、包含文字的未加密 .docx 文件。', en: 'Choose an unencrypted .docx containing text, up to 20 MB.' });
+    } finally {
+      setReading(false);
+    }
+  }
+
   async function importFont(file: File) {
     if (loadingFont) return;
     setLoadingFont(true);
@@ -180,12 +204,14 @@ export default function HandwritingTool() {
     const pages: OutputPage[] = [];
     try {
       for (const [index] of manuscript.sheets.entries()) {
-        const size = pageSizes[manuscript.settings.size];
+        const size = sheetSize(manuscript.settings);
         const thumbnailDensity = Math.max(3, Math.min(4, window.devicePixelRatio));
         paintSheet(canvas, manuscript, index, 148 * thumbnailDensity / size.height);
         const thumbnail = canvas.toDataURL('image/png');
-        paintSheet(canvas, manuscript, index, Number(resolution));
-        const png = await encodeCanvas(canvas);
+        const dpi = settings.mode === 'print' ? Number(settings.dpi) : undefined;
+        paintSheet(canvas, manuscript, index, Number(resolution), dpi);
+        const encoded = await encodeCanvas(canvas);
+        const png = dpi ? await withPrintDensity(encoded, dpi) : encoded;
         pages.push({ id: nextPageId.current++, thumbnail, png, width: canvas.width, height: canvas.height, size: size.points });
       }
       setOutput((current) => [...current, ...pages]);
@@ -232,17 +258,28 @@ export default function HandwritingTool() {
   }
 
   const missingAsset = (settings.paper === 'custom' && !background) || (font === 'custom' && !registeredFont);
+  const [workflow,switchWorkflow]=useToolkitMode(['quick','overlay','replace','advanced'] as const,'quick')
   const pageLimit = !manuscript && !pending;
   return <div className="space-y-4">
+    <ToolkitTabs value={workflow} onChange={switchWorkflow} ariaLabel={t({zh:'手写模式',en:'Handwriting mode'})} options={[
+      {value:'quick',label:t({zh:'快速转换',en:'Quick'})},{value:'overlay',label:t({zh:'照片叠加',en:'Photo overlay'})},{value:'replace',label:t({zh:'字体替换',en:'Replace lettering'})},{value:'advanced',label:t({zh:'高级排版',en:'Advanced'})}]}/>
+    {(workflow==='overlay'||workflow==='replace')&&<PhotoPanel key={workflow} manuscript={manuscript} page={previewPage} replace={workflow==='replace'}/>}
+    {workflow==='advanced'&&<div className="flex flex-wrap gap-4">{(['jitter','rotation','inkFade','stroke'] as const).map((key,i)=><label key={key} className="grid text-sm">{t({zh:['字距与基线抖动','单字旋转','墨色变化','笔画变化'][i],en:['Spacing and baseline jitter','Rotation','Ink variation','Stroke variation'][i]})} · {settings[key]}<input type="range" min={0} max={key==='rotation'?2:30} step={key==='rotation'?0.1:1} value={settings[key]} onChange={e=>{const v=+e.target.value;setSettings(s=>({...s,variation:true,[key]:v}))}}/></label>)}</div>}
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
       <div className="min-w-0 space-y-4">
         <Panel title={<label htmlFor="handwriting-text">{t({ zh: '文稿正文', en: 'Document text' })}</label>}
           actions={<>
-            <Button size="sm" variant="ghost" onClick={() => editText(t(sample))}>{t({ zh: '载入示例', en: 'Load example' })}</Button>
-            <Button size="sm" variant="ghost" disabled={!text} onClick={() => editText('')}>{t({ zh: '清空正文', en: 'Clear text' })}</Button>
+            <input hidden type="file" accept=".docx" ref={wordInput} onChange={event => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file) void importWord(file);
+            }} />
+            <Button size="sm" variant="ghost" disabled={reading} onClick={() => wordInput.current?.click()}>{t({ zh: '导入 Word 正文', en: 'Import DOCX text' })}</Button>
+            <Button size="sm" variant="ghost" disabled={reading} onClick={() => editText(t(sample))}>{t({ zh: '载入示例', en: 'Load example' })}</Button>
+            <Button size="sm" variant="ghost" disabled={reading || !text} onClick={() => editText('')}>{t({ zh: '清空正文', en: 'Clear text' })}</Button>
           </>}>
           <div className="space-y-2">
-            <Textarea id="handwriting-text" value={text} maxLength={maxSourceLength}
+            <Textarea disabled={reading} id="handwriting-text" value={text} maxLength={maxSourceLength}
               className="block min-h-64" onChange={(event) => editText(event.target.value)}
               placeholder={t({ zh: '输入或粘贴文字…', en: 'Type or paste text…' })} />
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -258,7 +295,7 @@ export default function HandwritingTool() {
         <Settings settings={settings} onSettings={setSettings} font={font} onFont={setFont} resolution={resolution} onResolution={setResolution}
           fontName={customFont?.name} paperName={background?.name} onFontFile={importFont} onPaperFile={importPaper} />
       </div>
-      <div className="min-w-0 space-y-3">
+      <div className="min-w-0 space-y-3 lg:sticky lg:top-16">
         <Preview manuscript={manuscript} page={previewPage} onPage={setPreviewPage} loading={pending} resolution={resolution}
           action={<Button size="sm" variant="primary" onClick={generate}
             disabled={!manuscript || generating || pending || missingTexture || missingAsset || (!text.trim() && !diagram) || text !== debouncedText}>
@@ -268,7 +305,7 @@ export default function HandwritingTool() {
         {textureOption && failedTexture === textureOption && <ToolAlert tone="warning"
           title={{ zh: '纸面贴图加载失败，请重新选择效果。', en: 'The paper texture could not load. Select it again to retry.' }} />}
         {fontState === 'failed' && <ToolAlert tone="warning" title={{ zh: '内置字体加载失败，预览已使用系统字体。', en: 'Built-in fonts failed to load. The preview uses system fonts.' }} />}
-        {pageLimit && <ToolAlert tone="warning" title={{ zh: `单次最多生成 ${maxPages} 页。请缩短正文或调整排版。`, en: `A document can contain up to ${maxPages} pages. Shorten the text or adjust the layout.` }} />}
+        {pageLimit && <ToolAlert tone="warning" title={{ zh: `请检查纸张尺寸和页边距。单次最多生成 ${maxPages} 页。请缩短正文或调整排版。`, en: `Check paper size and margins. A document can contain up to ${maxPages} pages. Shorten the text or adjust the layout.` }} />}
         {error && <ToolAlert tone="error" title={error} />}
       </div>
     </div>

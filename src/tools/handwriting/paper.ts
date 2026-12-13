@@ -1,3 +1,4 @@
+import { paperSurface } from './paperSurface';
 import type { L10n } from '@/i18n/locale';
 
 type Ornament = 'frame' | 'ribbon' | 'heart' | 'sprig' | 'star';
@@ -16,7 +17,10 @@ function paper(zh: string, en: string, color?: string, edge?: string, grain?: st
 
 export const paperPresets = {
   transparent: paper('透明底', 'Transparent'),
-  white: paper('白纸 · 纯白', 'White · Plain', '#ffffff'),
+  white: paper('无纹理 · No Paper', 'No Paper', '#ffffff'),
+  white1: paper('白纸 1 · 清透', 'White 1', '#fafbfc'),
+  white2: paper('白纸 2 · 柔灰', 'White 2', '#eeeeee'),
+  white3: paper('白纸 3 · 细纹', 'White 3', '#f1f1f1'),
   cream: paper('白纸 · 米白', 'White · Ivory', '#fff9e9'),
   blue: paper('白纸 · 冷白', 'White · Cool', '#f6faff', '#e4eef8'),
   cotton: paper('白纸 · 棉纸', 'White · Cotton', '#fdfbf7', '#eee9e2', '#7d684619'),
@@ -40,6 +44,10 @@ export const paperPresets = {
 export type PaperStyle = keyof typeof paperPresets;
 
 export function fillPaper(context: CanvasRenderingContext2D, style: PaperStyle, width: number, height: number) {
+  if (style === 'white1' || style === 'white2' || style === 'white3') {
+    context.drawImage(paperSurface(Number(style.slice(-1))), 0, 0, width, height);
+    return;
+  }
   const preset: PaperPreset = paperPresets[style];
   if (!preset.color) return;
   context.fillStyle = preset.color;

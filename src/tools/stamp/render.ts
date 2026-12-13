@@ -22,6 +22,8 @@ export interface TextLayer {
 }
 
 export type Stamp = {
+  logo?:HTMLImageElement;
+  bilingual?:boolean;
   shape: StampShape;
   layout: StampLayout;
   color: string;
@@ -242,18 +244,22 @@ export function drawStamp(ctx: CanvasRenderingContext2D, stamp: Stamp, pixels: n
     line(ctx, code, ry * 0.46, rx * 1.36);
   } else if (layout === 'arc' || layout === 'rows') {
     const mainInset = inset + main.size * 0.56;
-    arc(ctx, main, Math.max(24, rx - mainInset), Math.max(20, ry - mainInset));
+    arc(ctx, stamp.bilingual?{...main,text:main.text.toUpperCase()}:main, Math.max(24, rx - mainInset), Math.max(20, ry - mainInset));
     if (layout === 'rows') {
       line(ctx, center, -10, rx * 1.35);
       line(ctx, secondary, 5, rx * 1.4);
       line(ctx, code, 11, rx * 1.35);
       line(ctx, bottom, ry * 0.58, rx * 1.45);
     } else {
-      const secondaryInset = inset + secondary.size * 0.56;
+      const secondaryInset = inset + secondary.size * 0.56+(stamp.bilingual?ry*.16:0);
       arc(ctx, secondary, Math.max(24, rx - secondaryInset), Math.max(20, ry - secondaryInset), true, 3.2);
-      line(ctx, center, -1, rx * 1.16);
+      if(stamp.logo){
+        const side=Math.min(rx,ry)*.64,ratio=side/Math.max(stamp.logo.width,stamp.logo.height)
+        const w=stamp.logo.width*ratio,h=stamp.logo.height*ratio
+        ctx.drawImage(stamp.logo,-w/2,-h/2,w,h)
+      }else if(!stamp.mark)line(ctx, center, -1, rx * 1.16);
       line(ctx, bottom, ry * (stamp.bands ? 0.52 : 0.42), rx * 1.45);
-      arc(ctx, code, rx * 0.71, ry * (secondary.text.trim() ? 0.62 : 0.8), true, 2);
+      arc(ctx, code, rx * 0.71, ry * (stamp.bilingual?0.81:secondary.text.trim() ? 0.62 : 0.8), true, 2);
     }
   } else {
     const width = (rx - inset) * (shape === 'diamond' ? 1 : 1.86);

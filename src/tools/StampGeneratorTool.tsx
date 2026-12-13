@@ -9,6 +9,7 @@ import { Select } from '@/components/ui/Select';
 import { useToolkitMode } from '@/hooks/useToolkitMode';
 import { useI18n } from '@/i18n/I18nProvider';
 import { downloadBlob } from '@/lib/download';
+import {loadImage} from './handwriting/render'
 import { drawStamp, glyphs, type LayerId, type Stamp, type TextLayer } from './stamp/render';
 import { presets, quickStamp, quickStyles } from './stamp/presets';
 import './stamp/stamp.css';
@@ -141,6 +142,7 @@ export default function StampGeneratorTool() {
   };
 
   return <div className="space-y-4">
+    <p className="text-sm text-ink-2">{t({zh:'本工具生成的印章仅供学习与界面测试，严禁用于伪造公章或任何非法用途。',en:'For learning and interface tests only. Forgery of official seals and any unlawful use are prohibited.'})}</p>
     <ToolkitTabs value={mode} onChange={(next) => { setError(''); setMode(next); }}
       ariaLabel={t({ zh: '印章生成模式', en: 'Stamp generator mode' })}
       options={[
@@ -194,6 +196,13 @@ export default function StampGeneratorTool() {
                 className="size-7 cursor-pointer bg-transparent" />
             </label>
           </div>
+          {custom.layout==='arc'&&<div className="space-y-3 text-sm">
+            <label><input type="checkbox" checked={!!custom.bilingual} onChange={e=>updateStamp({bilingual:e.target.checked,inner:e.target.checked?2:0})}/> {t({zh:'中英文双圈（上弧英文大写，下弧中文）',en:'Double ring (English above, Chinese below)'})}</label>
+            <div className="flex flex-wrap gap-2"><Button size="sm" onClick={()=>updateStamp({logo:undefined,mark:undefined,center:{...custom.center,text:'★'}})}>★</Button>
+            <Button size="sm" onClick={()=>updateStamp({logo:undefined,mark:undefined,center:{...custom.center,text:''}})}>{t({zh:'自定义中心字符',en:'Custom center text'})}</Button>
+            <Button size="sm" onClick={()=>updateLayer('code',{text:Array.from(crypto.getRandomValues(new Uint8Array(13)),n=>n%10).join('')})}>{t({zh:'生成 13 位测试编号',en:'13-digit test serial'})}</Button></div>
+            <label>{t({zh:'中心图案',en:'Center image'})}<input className="max-w-full" type="file" accept="image/png,image/jpeg,image/webp" onChange={async e=>{const f=e.target.files?.[0];if(f)try{updateStamp({logo:await loadImage(f),mark:undefined})}catch{setError(t({zh:'图片无法读取',en:'Cannot read image'}))}}}/></label>
+          </div>}
           {custom.seam && <Select aria-label={t({ zh: '骑缝导出范围', en: 'Seam export area' })}
             value={custom.seam} wrapperClassName="w-full"
             onChange={(event) => updateStamp({ seam: event.target.value as Stamp['seam'] })}>

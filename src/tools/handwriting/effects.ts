@@ -1,3 +1,4 @@
+import { paperSurface } from './paperSurface';
 import horizontal from './textures/horizontal.webp?url';
 import vertical from './textures/vertical.webp?url';
 import crossed from './textures/crossed.webp?url';
@@ -84,6 +85,12 @@ export function paintTexture(context: CanvasRenderingContext2D, texture: PaperTe
   context.save();
   context.translate(option.x === -1 ? width : 0, option.y === -1 ? height : 0);
   context.scale(option.x, option.y);
+  if (option.url === crumpled) {
+    const strength = context.globalAlpha;
+    context.globalCompositeOperation = 'multiply';
+    context.drawImage(paperSurface(4), 0, 0, width, height);
+    context.globalAlpha = strength * .15;
+  }
   context.drawImage(image, 0, 0, width, height);
   context.restore();
 }

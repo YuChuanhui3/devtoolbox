@@ -49,6 +49,7 @@ export async function loadHandwritingFont(choice: FontChoice) {
 
 export function handwritingFamily(choice: FontChoice, custom?: FontFace) {
   const fallback = `${familyName('caveat')}, ${familyName('brush')}, cursive, sans-serif`;
+  if (choice === 'apple' || choice === 'caveat' || choice === 'caveatBold') return `${familyName(choice)}, "PingFang SC", "Microsoft YaHei", sans-serif`;
   if (choice === 'auto') return fallback;
   if (choice === 'custom') return custom ? `${custom.family}, ${fallback}` : fallback;
   return `${familyName(choice)}, ${fallback}`;

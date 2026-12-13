@@ -24,11 +24,12 @@ import { OccurrencePanel } from './text-toolkit/OccurrencePanel';
 import { SortPanel } from './text-toolkit/SortPanel';
 import { WordCountPanel } from './text-toolkit/WordCountPanel';
 
+const ChinesePanel=lazy(()=>import('./text-toolkit/ChinesePanel'))
 const AsciiPanel = lazy(() => import('./TextAsciiTool'));
 
-type TextMode = 'count' | 'occurrence' | 'sort' | 'dedupe' | 'case' | 'multiline' | 'diff' | 'unicode' | 'ascii';
+type TextMode = 'count' | 'occurrence' | 'sort' | 'dedupe' | 'case' | 'multiline' | 'diff' | 'unicode' | 'ascii'|'chinese'|'pinyin';
 
-const MODES: TextMode[] = ['count', 'occurrence', 'sort', 'dedupe', 'case', 'multiline', 'diff', 'unicode', 'ascii'];
+const MODES: TextMode[] = ['count', 'occurrence', 'sort', 'dedupe', 'case', 'multiline', 'diff', 'unicode', 'ascii','chinese','pinyin'];
 
 interface ToolkitDraft {
   input: string;
@@ -91,6 +92,9 @@ export default function TextToolkitTool() {
         onChange={setMode}
         ariaLabel={t({ zh: '文本处理类型', en: 'Text tool' })}
         options={[
+ {value:'chinese',label:t({zh:'繁简转换',en:'Chinese Convert'}),icon:<Type size={14}/>},
+ {value:'pinyin',label:t({zh:'拼音',en:'Pinyin'}),icon:<Type size={14}/>},
+
           {
             value: 'count',
             label: t({ zh: '字数统计', en: 'Counter' }),
@@ -169,6 +173,7 @@ export default function TextToolkitTool() {
         <UnicodePanel {...sharedProps} active={mode === 'unicode'} />
       </LazyPanel>
 
+      <LazyPanel active={mode==='chinese'||mode==='pinyin'}><Suspense fallback="…"><ChinesePanel {...sharedProps} roman={mode==='pinyin'}/></Suspense></LazyPanel>
       <LazyPanel active={mode === 'ascii'}>
         <Suspense fallback={<p role="status">{t({ zh: '正在加载字符画工具…', en: 'Loading ASCII art tool…' })}</p>}>
           <AsciiPanel />

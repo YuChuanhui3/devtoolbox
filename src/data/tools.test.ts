@@ -52,7 +52,7 @@ describe('双语元数据', () => {
   test('英文名与英文说明参与搜索', () => {
     expect(searchTools('subnet mask')[0]?.id).toBe('ip-toolkit');
     expect(searchTools('formatter').some((tool) => tool.id === 'json-toolkit')).toBe(true);
-    expect(searchTools('QR', 'en')[0]?.id).toBe('qr-generator');
+    expect(searchTools('QR', 'en')[0]?.id).toBe('qr-toolkit');
   });
 });
 
@@ -69,7 +69,7 @@ describe('tool registry search', () => {
   test('finds tools by name, alias and tag', () => {
     expect(searchTools('base64编码')[0]?.id).toBe('codec-toolkit');
     expect(searchTools('jsonpath')[0]?.id).toBe('json-toolkit');
-    expect(searchTools('二维码')[0]?.id).toBe('qr-generator');
+    expect(searchTools('二维码')[0]?.id).toBe('qr-toolkit');
     expect(searchTools('图片').some((tool) => tool.category === 'image')).toBe(true);
   });
 
@@ -183,6 +183,8 @@ describe('UA 与颜色工具合并', () => {
     ['随机UA', 'browser-toolkit', 'random'],
     ['UA 大全', 'browser-toolkit', 'collection'],
     ['UA Parser', 'browser-toolkit', 'parser'],
+    ['环境自检', 'browser-toolkit', 'risk'],
+    ['Risk Score', 'browser-toolkit', 'risk'],
   ])('搜索 %s 可直达目标页签', (query, toolId, mode) => {
     expect(searchToolTargets(query).some(({ tool, sub }) => tool.id === toolId && sub?.id === mode)).toBe(true);
   });
