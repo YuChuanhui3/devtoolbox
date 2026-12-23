@@ -11,6 +11,9 @@ export interface ToolDraft {
 
 export type DraftMap = Record<string, ToolDraft>;
 
+// Keep oversized pairs across tool switches without increasing localStorage usage.
+const sessionPairs = new Map<string, ToolDraft>();
+
 function isToolDraft(value: unknown): value is ToolDraft {
   if (typeof value !== 'object' || value === null) return false;
   const draft = value as Partial<ToolDraft>;
@@ -30,16 +33,20 @@ export function readDrafts(): DraftMap {
 
 export function getToolDraft(toolId: string): ToolDraft | null {
   if (!toolId) return null;
-  return readDrafts()[toolId] ?? null;
+  return sessionPairs.get(toolId) ?? readDrafts()[toolId] ?? null;
 }
 
 export function saveToolDraft(toolId: string, input: string): boolean {
   if (!toolId || !input || input.length > MAX_DRAFT_LENGTH) {
     if (toolId) removeToolDraft(toolId);
+    if (input && (toolId === 'text-toolkit' || toolId === 'json-toolkit')) {
+      sessionPairs.set(toolId, { input, updatedAt: Date.now() });
+    }
     return false;
   }
 
   const drafts = readDrafts();
+  sessionPairs.delete(toolId);
   drafts[toolId] = { input, updatedAt: Date.now() };
 
   const entries = Object.entries(drafts).sort(([, a], [, b]) => a.updatedAt - b.updatedAt);
@@ -52,6 +59,7 @@ export function saveToolDraft(toolId: string, input: string): boolean {
 }
 
 export function removeToolDraft(toolId: string): void {
+  sessionPairs.delete(toolId);
   if (!toolId) return;
   const drafts = readDrafts();
   if (!(toolId in drafts)) return;
@@ -64,9 +72,10 @@ export function removeToolDraft(toolId: string): void {
 }
 
 export function clearToolDrafts(): void {
+  sessionPairs.clear();
   removeStorage(DRAFTS_STORAGE_KEY);
 }
 
 export function countToolDrafts(): number {
-  return Object.keys(readDrafts()).length;
+  return new Set([...Object.keys(readDrafts()), ...sessionPairs.keys()]).size;
 }

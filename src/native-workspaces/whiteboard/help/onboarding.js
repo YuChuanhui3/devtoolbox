@@ -40,19 +40,14 @@ export const EDITOR_TOUR = [
     target: '[data-action="comments"]',
     comments: true,
     title: "Discuss asynchronously",
-    text: "Pin comments to objects, reply in threads, and mention people with @name so they are notified.",
+    text: "Pin comments to objects and reply in threads.",
   },
-  {
-    target: '[data-action="share"]',
-    edits: true,
-    title: "Share and collaborate",
-    text: "Invite people to edit, comment, or view. Everyone sees live cursors and changes as they happen.",
-  },
+
   {
     target: "[data-timer-access]",
     edits: true,
     title: "Run workshops",
-    text: "Use the timer, bring everyone to your view from Participants, and present frames one at a time.",
+    text: "Use the timer and present frames one at a time.",
   },
   {
     target: '[data-action="commands"]',
@@ -291,13 +286,13 @@ addTranslations({
   "Frames and navigation lists every section like a table of contents. The minimap and Find on board, in the same row, help too.":
     "Cadres et navigation énumère chaque section comme une table des matières. La mini-carte et Rechercher dans le tableau, dans la même rangée, aident aussi.",
   "Discuss asynchronously": "Discuter en différé",
-  "Pin comments to objects, reply in threads, and mention people with @name so they are notified.":
+  "Pin comments to objects and reply in threads.":
     "Épinglez des commentaires aux objets, répondez dans les fils et mentionnez des personnes avec @nom pour les aviser.",
-  "Share and collaborate": "Partager et collaborer",
+
   "Invite people to edit, comment, or view. Everyone sees live cursors and changes as they happen.":
     "Invitez des personnes à modifier, commenter ou consulter. Tout le monde voit les curseurs et les changements en direct.",
   "Run workshops": "Animer des ateliers",
-  "Use the timer, bring everyone to your view from Participants, and present frames one at a time.":
+  "Use the timer and present frames one at a time.":
     "Utilisez le minuteur, amenez tout le monde à votre vue depuis Participants et présentez les cadres un à la fois.",
   "Find any command": "Trouver n’importe quelle commande",
   "Press Ctrl/Cmd K to search every tool, template, and setting. Open Help and training at any time for guides.":
@@ -324,7 +319,7 @@ addTranslations({
   "Open a board to take the tour.": "Ouvrez un tableau pour faire la visite.",
   "The tour starts once the board connects.":
     "La visite commencera une fois le tableau connecté.",
-  "AI assistant": "Assistant IA",
+
   "Help and training": "Aide et formation",
   "Take the tour": "Faire la visite",
   "Migrate from Miro": "Migrer depuis Miro",

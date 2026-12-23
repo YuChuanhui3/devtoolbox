@@ -6,7 +6,7 @@ export interface TextPanelProps {
   active: boolean;
 }
 
-export interface DiffPanelProps extends Omit<TextPanelProps, 'active'> {
+export interface DiffPanelProps extends TextPanelProps {
   /** 对比工具的右侧输入。 */
   right: string;
   onRightChange: (value: string) => void;

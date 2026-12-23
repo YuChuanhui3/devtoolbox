@@ -355,7 +355,7 @@ export async function compressImage(
 }
 
 export function mimeToExtension(mime: string): string {
-  if(mime==='image/x-icon')return 'ico';if(mime==='image/gif'||mime==='image/avif')return mime.slice(6);
+  if(mime==='image/tiff')return 'tiff';if(mime==='image/bmp')return 'bmp';if(mime==='image/x-icon')return 'ico';if(mime==='image/gif'||mime==='image/avif')return mime.slice(6);
   const format = OUTPUT_FORMATS.find((item) => item.mime === mime);
   return format?.extension ?? 'img';
 }
@@ -366,5 +366,5 @@ export function replaceExtension(filename: string, extension: string): string {
 }
 
 export function formatLabelForMime(mime: string): string {
-  return OUTPUT_FORMATS.find((item) => item.mime === mime)?.label ?? mime.replace('image/', '').toUpperCase();
+  return (mime === 'image/x-icon' ? 'ICO' : undefined) ?? OUTPUT_FORMATS.find((item) => item.mime === mime)?.label ?? mime.replace('image/', '').toUpperCase();
 }

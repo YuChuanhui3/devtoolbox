@@ -1,3 +1,4 @@
+import { SendToTool } from '@/components/tool/SendToTool';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowLeftRight } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -261,6 +262,7 @@ export function ConverterPanel({ input, setInput }: ToolkitPanelProps) {
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
           <SampleButton onClick={() => setInput(fromSpec.sample)} />
           <ClearButton onClick={handleClear} />
+          <SendToTool text={io.output} />
           <CopyButton text={io.output} label={t({ zh: '复制结果', en: 'Copy result' })} />
           <DownloadButton
             filename={toSpec.filename}

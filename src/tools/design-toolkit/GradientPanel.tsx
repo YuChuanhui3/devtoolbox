@@ -1,3 +1,4 @@
+import { gradientCss, normalizeAngle, normalizeStops } from '@/lib/gradients';
 import presets from '@/data/gradients.json'
 import chroma from 'chroma-js';
 import { Button } from '@/components/ui/Button';
@@ -61,7 +62,7 @@ export default function GradientPanel() {
     set({ ...settings, stops: stops.map((stop, i) => i === index ? { ...stop, ...patch } : stop) });
   return <DesignResult mode="gradient" settings={settings} onReset={() => set(initial)} code={`background-image: ${css};`} controls={<>
  <details><summary>{t({zh:'渐变预设库',en:'Gradient presets'})} · {presets.length}</summary>
- <div className="grid max-h-72 grid-cols-3 gap-2 overflow-auto">{presets.map(g=><button key={g.index} className="text-xs" onClick={()=>set({...initial,angle:(g.deg+360)%360,space:'lrgb',stops:g.gradient.map(({color,pos})=>({color,at:pos}))})}><span className="block h-14 rounded" style={{background:'linear-gradient('+g.deg+'deg,'+g.gradient.map(s=>s.color+' '+s.pos+'%').join(',')+')'}}/>{g.name}</button>)}</div></details>
+ <div className="grid max-h-72 grid-cols-3 gap-2 overflow-auto">{presets.map(g=><button key={g.index} className="text-xs" onClick={()=>set({...initial,angle:normalizeAngle(g.deg),space:'lrgb',stops:normalizeStops(g.gradient).map(({color,pos})=>({color,at:pos}))})}><span className="block h-14 rounded" style={{background:gradientCss(g.deg,g.gradient)}}/>{g.name}</button>)}</div></details>
     <Choice label={t({ zh: '渐变类型', en: 'Gradient type' })} value={kind} options={[
       ['linear', t({ zh: '线性', en: 'Linear' })], ['radial', t({ zh: '径向', en: 'Radial' })], ['conic', t({ zh: '锥形', en: 'Conic' })],
     ]} onChange={(kind) => set({ ...settings, kind })} />

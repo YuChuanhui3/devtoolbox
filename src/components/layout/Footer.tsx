@@ -11,8 +11,8 @@ export function Footer({ onShowShortcuts }: FooterProps) {
   const { t } = useI18n();
 
   return (
-    <footer className="mt-12 border-t border-line bg-surface/50 no-print">
-      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 py-8 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+    <footer className="border-t border-line bg-surface/50 no-print">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-4 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-start gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
             <Braces className="h-4 w-4" aria-hidden="true" />
@@ -32,9 +32,7 @@ export function Footer({ onShowShortcuts }: FooterProps) {
           aria-label={t({ zh: '页脚导航', en: 'Footer navigation' })}
           className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-ink-2 [&>a]:inline-flex [&>a]:items-center"
         >
-          <Link to="/about" className="transition-colors hover:text-accent-strong">
-            {t({ zh: '关于', en: 'About' })}
-          </Link>
+
           <Link to="/privacy" className="transition-colors hover:text-accent-strong">
             {t({ zh: '隐私说明', en: 'Privacy' })}
           </Link>

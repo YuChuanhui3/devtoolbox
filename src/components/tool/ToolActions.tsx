@@ -208,7 +208,7 @@ interface ActionBarProps {
 
 export function ActionBar({ children, className }: ActionBarProps) {
   return (
-    <div className={cn('flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface p-2.5 shadow-card', className)}>
+    <div className={cn('glass-actions flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface p-2.5 shadow-card', className)}>
       {children}
     </div>
   );

@@ -1,6 +1,5 @@
-import { createHash } from 'node:crypto';
 import { build } from 'esbuild';
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 const require=createRequire(import.meta.url);
@@ -20,11 +19,3 @@ for(const [to,from] of Object.entries({
 console.log('Native PDF / whiteboard decoder and OCR resources prepared.');
 
 await build({ entryPoints: [resolve(root,'src/native-workspaces/pdf/pdf-worker.js')], outfile: resolve(root,'public/native/pdf/pdf-worker.mjs'), bundle: true, format: 'esm', platform: 'browser', target: 'es2022', minify: true });
-
-const worker = await build({ entryPoints: [resolve(root,'src/native-workspaces/whiteboard/worker/index.js')], bundle: true, format: 'iife', platform: 'browser', target: 'es2022', minify: true, write: false, define: { __WORKER_BUILD__: '"__WHITEBOARD_WORKER_BUILD__"', __WORKER_BUILT_AT__: '"__WHITEBOARD_WORKER_BUILT_AT__"' } });
-const code=worker.outputFiles[0].text;
-const buildId=createHash('sha256').update(code).digest('hex').slice(0,16);
-const builtAt=Date.now();
-const output=code.replaceAll('__WHITEBOARD_WORKER_BUILD__',buildId).replaceAll('"__WHITEBOARD_WORKER_BUILT_AT__"',String(builtAt));
-mkdirSync(resolve(root,'public/native/whiteboard/worker'),{recursive:true});
-writeFileSync(resolve(root,'public/native/whiteboard/worker/whiteboard-worker.js'),`/* whiteboard-worker build=${buildId} at=${builtAt} */\n${output}`);

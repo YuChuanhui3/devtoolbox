@@ -59,7 +59,7 @@ export function RobotsPanel({ active: _active }: { active: boolean }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_minmax(0,1fr)]">
         <div className="space-y-4">
           {groups.map((group, groupIndex) => (
             <Panel
@@ -108,7 +108,7 @@ export function RobotsPanel({ active: _active }: { active: boolean }) {
                         onChange={(e) => updateRule(groupIndex, ruleIndex, { path: e.target.value })}
                         placeholder="/admin"
                         mono
-                        className="h-8 flex-1 text-xs"
+                        className="h-8 min-w-0 flex-1 text-xs"
                         aria-label={t({ zh: '路径', en: 'Path' })}
                       />
                       <Button

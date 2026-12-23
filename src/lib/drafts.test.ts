@@ -111,3 +111,17 @@ describe('drafts', () => {
     setItem.mockRestore();
   });
 });
+
+it('keeps large comparison drafts only in memory until cleared or replaced', () => {
+  clearToolDrafts();
+  const text = 'x'.repeat(MAX_DRAFT_LENGTH + 1);
+  saveToolDraft('text-toolkit', text);
+  expect(getToolDraft('text-toolkit')?.input).toBe(text);
+  expect(readDrafts()['text-toolkit']).toBeUndefined();
+  expect(countToolDrafts()).toBe(1);
+  saveToolDraft('text-toolkit', 'short');
+  expect(getToolDraft('text-toolkit')?.input).toBe('short');
+  saveToolDraft('json-toolkit', text);
+  clearToolDrafts();
+  expect(getToolDraft('json-toolkit')).toBeNull();
+});

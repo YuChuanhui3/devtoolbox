@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { I18nProvider } from '@/i18n/I18nProvider';
@@ -18,11 +19,11 @@ const base: ResponseView = {
 
 function renderViewer(result: ResponseView, extra: { previous?: { text: string; status: number; ms: number } | null } = {}) {
   return render(
-    <I18nProvider>
+    <MemoryRouter><I18nProvider>
       <ToastProvider>
         <ResponseViewer result={result} error={null} previous={extra.previous ?? null} requestUrl="https://api.test/report" />
       </ToastProvider>
-    </I18nProvider>,
+    </I18nProvider></MemoryRouter>,
   );
 }
 
@@ -49,7 +50,7 @@ describe('ResponseViewer 分片渲染', () => {
     expect(screen.getByText(/^已显示 2\/3 块/)).toBeInTheDocument();
 
     rerender(
-      <I18nProvider>
+      <MemoryRouter><I18nProvider>
         <ToastProvider>
           <ResponseViewer
             result={{ ...base, text: 'y'.repeat(RENDER_CHUNK_CHARS * 5) }}
@@ -57,7 +58,7 @@ describe('ResponseViewer 分片渲染', () => {
             requestUrl="https://api.test/report"
           />
         </ToastProvider>
-      </I18nProvider>,
+      </I18nProvider></MemoryRouter>,
     );
     expect(screen.getByText(/^已显示 1\/5 块 · 还有 80000 字符/)).toBeInTheDocument();
   });

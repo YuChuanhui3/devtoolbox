@@ -70,11 +70,20 @@ export function HomePage() {
   const favoriteTools = getToolsByIds(favorites, 8);
 
   return (
-    <div className="space-y-8">
-      <section className="hero-glow relative overflow-hidden rounded-[28px] border border-line bg-surface px-5 py-6 shadow-card sm:px-8 sm:py-8">
-        <div className="pointer-events-none absolute inset-0 bg-dots opacity-30 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
+    <div className="space-y-6">
+      <nav className="flex justify-center gap-1 text-sm font-medium sm:gap-4">
+        {[
+          ['/tools', t({ zh: '全部工具', en: 'All Tools' })],
+          ['/favorites', t({ zh: '我的收藏', en: 'Favorites' })],
+          ['/recent', t({ zh: '最近使用', en: 'Recent' })],
+        ].map(([path, label]) => (
+          <Link key={path} to={path} className="rounded-xl px-3 py-2 hover:bg-surface/60 hover:text-accent-strong">{label}</Link>
+        ))}
+      </nav>
+      <section className="relative py-4 sm:py-6">
+
         <div className="relative mx-auto flex max-w-3xl flex-col items-center text-center">
-          <h1 className="mt-1 text-balance text-[26px] font-semibold leading-tight tracking-[0.01em] text-ink sm:text-[32px]">
+          <h1 className="mt-1 text-balance text-[26px] font-semibold leading-tight tracking-tight text-ink sm:text-[46px]">
             {t({ zh: '开发者在线工具箱', en: 'The Online Toolbox for Developers' })}
             <span className="mt-1 block text-base font-medium text-ink-2 sm:text-lg">
               {/* 数字用等宽 + tabular-nums，让工具数量在标题里像读数一样对齐。 */}
@@ -93,7 +102,7 @@ export function HomePage() {
           <button
             type="button"
             onClick={openSearch}
-            className="group mt-4 flex w-full max-w-2xl items-center gap-3 rounded-full border border-line bg-surface px-5 py-3 text-left shadow-float transition-all duration-500 ease-in-out hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-card-hover"
+            className="glass-search group mt-6 flex w-full max-w-2xl items-center gap-3 rounded-full border border-line bg-surface px-5 py-3 text-left shadow-float transition-all duration-500 ease-in-out hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-card-hover"
           >
             <Search className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate text-sm text-ink-3">
@@ -140,7 +149,7 @@ export function HomePage() {
               </Link>
             }
           />
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {recentTools.map((tool) => (
               <ToolCard key={tool.id} tool={tool} showCategory />
             ))}
@@ -163,7 +172,7 @@ export function HomePage() {
               </Link>
             }
           />
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {favoriteTools.map((tool) => (
               <ToolCard key={tool.id} tool={tool} showCategory />
             ))}
@@ -185,7 +194,7 @@ export function HomePage() {
             </Link>
           }
         />
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {sortToolsForLocale(FEATURED_TOOLS, locale).map((tool) => (
             <ToolCard key={tool.id} tool={tool} showCategory />
           ))}

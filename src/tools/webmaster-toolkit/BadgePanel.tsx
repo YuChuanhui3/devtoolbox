@@ -20,9 +20,9 @@ import {
 function OutputRow({ label, value }: { label: L10n; value: string }) {
   const { t } = useI18n();
   return (
-    <div className="flex items-center gap-2 border-b border-line px-4 py-2.5 last:border-b-0">
+    <div className="grid grid-cols-[1fr_auto] items-center gap-2 border-b sm:flex border-line px-4 py-2.5 last:border-b-0">
       <span className="w-20 shrink-0 text-xs text-ink-3">{t(label)}</span>
-      <code className="min-w-0 flex-1 break-all font-mono text-[12px] leading-5 text-ink">{value}</code>
+      <code className="col-span-2 row-start-2 max-h-40 min-w-0 flex-1 overflow-auto break-all font-mono text-[12px] leading-5 text-ink">{value}</code>
       <CopyButton text={value} label={{ zh: `复制${label.zh}`, en: `Copy ${label.en}` }} size="sm" />
     </div>
   );
@@ -64,7 +64,7 @@ export function BadgePanel({ active: _active }: { active: boolean }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
         <Panel title={t({ zh: 'Badge 参数', en: 'Badge parameters' })}>
           <div className="space-y-3">
             <label className="block text-xs text-ink-3">

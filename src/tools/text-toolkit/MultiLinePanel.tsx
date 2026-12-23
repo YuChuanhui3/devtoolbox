@@ -1,3 +1,4 @@
+import { SendToTool } from '@/components/tool/SendToTool';
 import { useMemo, useState } from 'react';
 import { Rows3 } from 'lucide-react';
 import { Panel } from '@/components/ui/Panel';
@@ -126,6 +127,7 @@ export function MultiLinePanel({ value: input, onValueChange: setInput }: TextPa
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
           <SampleButton onClick={() => setInput(SAMPLE_MULTILINE)} />
           <ClearButton onClick={() => setInput('')} />
+          <SendToTool text={processed.output} />
           <CopyButton text={processed.output} label={{ zh: '复制结果', en: 'Copy result' }} />
           <DownloadButton filename="multiline.txt" content={processed.output} />
         </div>

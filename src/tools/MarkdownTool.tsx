@@ -1,3 +1,4 @@
+import { SendToTool } from '@/components/tool/SendToTool';
 import { MarkdownHtmlSegment, MermaidBlock } from '@/components/tool/MermaidPreview';
 import { embedMermaidDiagrams } from '@/lib/mermaid';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -329,6 +330,7 @@ export default function MarkdownTool() {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2">
+          <SendToTool text={content} />
           <CopyButton text={content} label={{ zh: '复制 Markdown', en: 'Copy Markdown' }} />
           <Button variant="secondary" size="sm" onClick={() => void copyHtml()}>
             {t({ zh: '复制 HTML', en: 'Copy HTML' })}

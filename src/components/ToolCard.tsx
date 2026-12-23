@@ -29,13 +29,13 @@ export function ToolCard({ tool, showCategory = false, className }: ToolCardProp
     <Link
       to={toolPath(tool.id)}
       className={cn(
-        'card-surface card-interactive group relative flex min-w-0 items-start gap-3 p-4',
+        'glass-tool card-surface card-interactive group relative flex min-w-0 items-start gap-3 p-4',
         className,
       )}
     >
       <span
         className={cn(
-          'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-500 ease-in-out group-hover:scale-105',
+          'glass-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-500 ease-in-out group-hover:scale-105',
           toolChipTone(tool.sensitive),
         )}
       >
@@ -44,7 +44,7 @@ export function ToolCard({ tool, showCategory = false, className }: ToolCardProp
 
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5 pr-7">
-          <span className="truncate text-sm font-semibold text-ink">{name}</span>
+          <span className="truncate text-base font-semibold text-ink">{name}</span>
           {tool.isNew ? <Badge tone="new">New</Badge> : null}
         </span>
         <span className="mt-1 line-clamp-2 text-sm leading-6 text-ink-3">
@@ -77,7 +77,7 @@ export function ToolCard({ tool, showCategory = false, className }: ToolCardProp
           'absolute right-2.5 top-2.5 flex h-9 w-9 items-center justify-center rounded-full transition-all duration-300',
           isFavorite
             ? 'text-amber-500 opacity-100'
-            : 'text-ink-3 opacity-0 hover:bg-surface-2 hover:text-ink group-hover:opacity-100 focus-visible:opacity-100',
+            : 'text-ink-3 opacity-70 hover:bg-surface-2 hover:text-ink group-hover:opacity-100 focus-visible:opacity-100',
         )}
       >
         <Star className={cn('h-4 w-4', isFavorite && 'fill-current')} aria-hidden="true" />

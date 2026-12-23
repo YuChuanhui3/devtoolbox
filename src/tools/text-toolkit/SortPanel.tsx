@@ -61,7 +61,7 @@ export function SortPanel({ value, onValueChange, active }: TextPanelProps) {
   const [shuffleSeed, setShuffleSeed] = useState(0);
 
   return (
-    <TransformTool
+    <TransformTool allowTransfer
       value={value}
       onValueChange={onValueChange}
       active={active}

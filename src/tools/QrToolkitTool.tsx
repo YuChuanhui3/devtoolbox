@@ -166,6 +166,7 @@ export default function QrToolkitTool() {
           <p>{t({ zh: '每行一个二维码，CSV 读取第一列', en: 'One code per line, first column of CSV' })}</p>
           <input
             type="file"
+            className="block w-full min-w-0 text-sm text-ink-2 file:mr-3 file:rounded-md file:border file:border-line file:bg-surface file:px-3 file:py-2 file:text-ink"
             accept=".csv,.txt"
             onChange={async (e) => {
               const f = e.target.files?.[0];

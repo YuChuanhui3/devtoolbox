@@ -1,3 +1,4 @@
+import { SendToTool } from '@/components/tool/SendToTool';
 import { useMemo, useState } from 'react';
 import { convert, type Region } from '@/lib/chinese';
 import { readings, plain } from '@/lib/pinyin';
@@ -90,6 +91,7 @@ export default function ChinesePanel({
           value={output}
         />
       </div>
+      <SendToTool text={output} />
       <CopyButton text={output} />
       <div className="flex max-h-64 flex-wrap gap-3 overflow-auto">
         {rows.map((r, i) => (

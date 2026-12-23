@@ -27,7 +27,7 @@ export interface ImageBatch {
   totalOriginal: number;
   totalResult: number;
   processAll: (
-    handle: (file: File, bitmap: ImageBitmap | HTMLImageElement) => Promise<CompressOutcome>,
+    handle: (file: File, bitmap: ImageBitmap | HTMLImageElement, signal: AbortSignal) => Promise<CompressOutcome>,
     messages: { success: string },
   ) => Promise<void>;
   cancel: () => void;
@@ -63,14 +63,14 @@ export function useImageBatch({
   }, []);
 
   const mountedRef = useRef(true);
-  const cancelledRef = useRef(false);
+  const controllerRef = useRef<AbortController | null>(null);
   const runningRef = useRef(false);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      cancelledRef.current = true;
+      controllerRef.current?.abort();
       revokeAll();
     };
   }, [revokeAll]);
@@ -83,13 +83,15 @@ export function useImageBatch({
 
   const processAll = useCallback(
     async (
-      handle: (file: File, bitmap: ImageBitmap | HTMLImageElement) => Promise<CompressOutcome>,
+      handle: (file: File, bitmap: ImageBitmap | HTMLImageElement, signal: AbortSignal) => Promise<CompressOutcome>,
       messages: { success: string },
     ) => {
       if (items.length === 0 || runningRef.current) return;
       runningRef.current = true;
 
-      cancelledRef.current = false;
+      const controller = new AbortController();
+      controllerRef.current = controller;
+      const { signal } = controller;
       revokeAll();
       resultsRef.current = {};
       setResults({});
@@ -100,14 +102,14 @@ export function useImageBatch({
       let failures = 0;
 
       for (let index = 0; index < items.length; index += 1) {
-        if (cancelledRef.current || !mountedRef.current) break;
+        if (signal.aborted || !mountedRef.current) break;
         const item = items[index];
         let bitmap: ImageBitmap | HTMLImageElement | null = null;
         try {
           bitmap = await loadImage(item.file);
-          if (cancelledRef.current || !mountedRef.current) break;
-          const outcome = await handle(item.file, bitmap);
-          if (cancelledRef.current || !mountedRef.current) break;
+          if (signal.aborted || !mountedRef.current) break;
+          const outcome = await handle(item.file, bitmap, signal);
+          if (signal.aborted || !mountedRef.current) break;
 
           const result: ProcessedImageResult = {
             id: item.id,
@@ -125,7 +127,7 @@ export function useImageBatch({
           resultsRef.current = { ...resultsRef.current, [item.id]: result };
           setResults(resultsRef.current);
         } catch (error) {
-          if (cancelledRef.current || !mountedRef.current) break;
+          if (signal.aborted || !mountedRef.current) break;
           failures += 1;
           const toolError = toToolError(error);
           // 批处理要指明是哪个文件失败；底层 ToolError 的 hint（如 Canvas 不支持）不能丢。
@@ -147,10 +149,11 @@ export function useImageBatch({
         setProgress(Math.round(((index + 1) / items.length) * 100));
       }
 
+      controllerRef.current = null;
       runningRef.current = false;
       if (!mountedRef.current) return;
       setIsProcessing(false);
-      if (cancelledRef.current) {
+      if (signal.aborted) {
         toast.info(t({ zh: '已取消处理', en: 'Processing cancelled' }));
       } else if (failures === 0) {
         toast.success(messages.success);
@@ -162,7 +165,7 @@ export function useImageBatch({
   );
 
   const cancel = useCallback(() => {
-    cancelledRef.current = true;
+    controllerRef.current?.abort();
   }, []);
 
   const removeItem = useCallback(
@@ -182,7 +185,7 @@ export function useImageBatch({
   );
 
   const clearAll = useCallback(() => {
-    cancelledRef.current = true;
+    controllerRef.current?.abort();
     revokeAll();
     resultsRef.current = {};
     setResults({});

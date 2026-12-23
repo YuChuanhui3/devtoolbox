@@ -5,7 +5,7 @@ import { TOOL_COMPONENTS } from '@/tools/registry';
 import { getTool, resolveToolTarget, toolPath } from '@/data/tools';
 import { useAppStore } from '@/store/appStore';
 import { ToolHeader } from '@/components/tool/ToolHeader';
-import { RelatedTools } from '@/components/tool/RelatedTools';
+
 import { ToolSeoNote } from '@/components/tool/ToolSeoNote';
 import { ToolProvider } from '@/components/tool/ToolContext';
 import { DraftRestoreBanner } from '@/components/tool/DraftRestoreBanner';
@@ -77,7 +77,7 @@ export function ToolPage() {
   if (tool.id !== toolId) {
     const target = resolveToolTarget(toolId);
     const query = new URLSearchParams(toolId === 'text-to-ascii' ? params : undefined);
-    // 链接里已经写明页签/子功能时尊重访客意图：/tools/qr-transfer?mode=salvage 仍直达回收页签
+    // 链接里已经写明页签/子功能时尊重访客意图
     const mode = params.get('mode') ?? target.mode;
     const sub = params.get('sub') ?? target.sub;
     if (mode) query.set('mode', mode);
@@ -98,7 +98,7 @@ export function ToolPage() {
 
   return (
     <ToolProvider key={tool.id} tool={tool}>
-      <div className="space-y-6">
+      <div className="space-y-3 sm:space-y-6">
         <ToolHeader tool={tool} />
 
         <DraftRestoreBanner />
@@ -118,8 +118,6 @@ export function ToolPage() {
             })}
           />
         )}
-
-        <RelatedTools tool={tool} />
 
         <ToolSeoNote tool={tool} />
       </div>

@@ -47,3 +47,25 @@ describe('custom seal templates', () => {
     expect(hasInk(pixels(right, 0))).toBe(false);
   });
 });
+
+it('renders the requested curved serial and upper-case bilingual lettering', () => {
+  const base = presets.find((p) => p.create('zh').layout === 'arc')!.create('zh');
+  const stamp: Stamp = {
+    ...base, bilingual: true, inner: 2, mark: undefined,
+    main: { ...base.main, text: 'devtools' },
+    secondary: { ...base.secondary, text: '测试' },
+    center: { ...base.center, text: '' }, bottom: { ...base.bottom, text: '' },
+    code: { ...base.code, text: '1234567890123' },
+  };
+  const canvas = createCanvas(size, size), ctx = canvas.getContext('2d');
+  const text: string[] = [], positions: number[][] = [];
+  const fill = ctx.fillText.bind(ctx), translate = ctx.translate.bind(ctx);
+  ctx.fillText = (...args: Parameters<typeof ctx.fillText>) => { text.push(args[0]); fill(...args); };
+  ctx.translate = (x: number, y: number) => { positions.push([x, y]); translate(x, y); };
+  drawStamp(ctx as unknown as CanvasRenderingContext2D, stamp, size);
+  expect(text.join('')).toBe('DEVTOOLS测试1234567890123');
+  const serialPositions = positions.slice(-13);
+  expect(serialPositions).toHaveLength(13);
+  expect(serialPositions.every(([, y]) => y > 0)).toBe(true);
+  expect(new Set(serialPositions.map(([x]) => x.toFixed(2))).size).toBe(13);
+});

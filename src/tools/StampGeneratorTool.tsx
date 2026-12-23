@@ -149,7 +149,7 @@ export default function StampGeneratorTool() {
         { value: 'quick', label: t({ zh: '一键篆印', en: 'Quick seal' }), icon: <StampIcon className="size-4" aria-hidden="true" /> },
         { value: 'custom', label: t({ zh: '自定义印章', en: 'Custom seal' }), icon: <SlidersHorizontal className="size-4" aria-hidden="true" /> },
       ]} />
-    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(300px,1fr)]">
+    <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(300px,1fr)]">
       {quick ? <Panel title={t({ zh: '文字与样式', en: 'Text and style' })} bodyClassName="space-y-4">
         <div className="space-y-1.5">
           <label htmlFor={quickInputId} className="block text-sm font-medium text-ink">{t({ zh: '印章文字', en: 'Seal text' })}</label>
@@ -201,7 +201,7 @@ export default function StampGeneratorTool() {
             <div className="flex flex-wrap gap-2"><Button size="sm" onClick={()=>updateStamp({logo:undefined,mark:undefined,center:{...custom.center,text:'★'}})}>★</Button>
             <Button size="sm" onClick={()=>updateStamp({logo:undefined,mark:undefined,center:{...custom.center,text:''}})}>{t({zh:'自定义中心字符',en:'Custom center text'})}</Button>
             <Button size="sm" onClick={()=>updateLayer('code',{text:Array.from(crypto.getRandomValues(new Uint8Array(13)),n=>n%10).join('')})}>{t({zh:'生成 13 位测试编号',en:'13-digit test serial'})}</Button></div>
-            <label>{t({zh:'中心图案',en:'Center image'})}<input className="max-w-full" type="file" accept="image/png,image/jpeg,image/webp" onChange={async e=>{const f=e.target.files?.[0];if(f)try{updateStamp({logo:await loadImage(f),mark:undefined})}catch{setError(t({zh:'图片无法读取',en:'Cannot read image'}))}}}/></label>
+            <label>{t({zh:'中心图案',en:'Center image'})}<input className="block w-full min-w-0 text-xs" type="file" accept="image/png,image/jpeg,image/webp" onChange={async e=>{const f=e.target.files?.[0];if(f)try{updateStamp({logo:await loadImage(f),mark:undefined})}catch{setError(t({zh:'图片无法读取',en:'Cannot read image'}))}}}/></label>
           </div>}
           {custom.seam && <Select aria-label={t({ zh: '骑缝导出范围', en: 'Seam export area' })}
             value={custom.seam} wrapperClassName="w-full"

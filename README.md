@@ -7,7 +7,7 @@
 
 **Live site: <https://YuChuanhui3.github.io/devtoolbox/>**
 
-DevToolbox is a free, open-source online toolbox for developers: **38 tool pages** for JSON formatting, encoding & encryption, hashing, regex testing, image compression, QR codes, timestamps, UUIDs, Markdown, local file transfer and more. Local conversions keep your content on your device. No account or backend is required for local tools. The optional LaTeX OCR and AI features use Puter, and the optional LAN pairing service relays WebRTC setup messages. The interface is fully bilingual (English / 中文) with instant switching.
+DevToolbox is a free, open-source online toolbox for developers: **38 tool pages** for JSON formatting, encoding & encryption, hashing, regex testing, image compression, QR codes, timestamps, UUIDs, Markdown, local file transfer and more. Local conversions keep your content on your device. No account or backend is required for local tools. The optional LAN pairing service relays WebRTC setup messages. The interface is fully bilingual (English / 中文) with instant switching.
 
 ## Why DevToolbox
 
@@ -22,12 +22,12 @@ DevToolbox is a free, open-source online toolbox for developers: **38 tool pages
 | Category | Count | Representative tools |
 |---|---|---|
 | Encoding & Encryption 编码加密 | 4 | Codec Toolkit (Base64/URL/Unicode/Hex/JS-escape/Base32-62/Gzip/Morse on one shared input), Hash & Password Toolkit (MD5/SHA, bcrypt/scrypt, htpasswd), Cipher Toolkit (AES, DES/3DES/RC4, RSA, JWT), 2FA Authenticator (TOTP codes and setup QR codes) |
-| Developer Utilities 开发调试 | 12 | Frontend Design Toolkit (radius, gradient, clip path, divider, neumorphism, color conversion), Developer Reference handbook (status codes/headers/methods/ports/MIME/Linux/MQTT), Random Toolkit (UUID/number/password), Regex Toolkit, Link Parser Toolkit (vmess/thunder/magnet/Type7), Dev Calc Toolkit (radix/size/CRC/PPI), Code Formatter Toolkit, Identity Generator, plus timestamp, URL parser, cron, diff, SSL cert, API Workbench (collections and environments, parameter table, GraphQL and multipart, OAuth 2.0, scripts and test assertions, WebSocket and SSE, OpenAPI / Postman / HAR exchange, code generation, local mock, load test), curl-to-code, text & code diff toolkit |
-| Data Formats 数据格式 | 1 | JSON Toolkit (format/minify/validate + JSONPath query + Schema + structural diff + nine-format converter JSON/XML/YAML/CSV/NDJSON/Markdown/SQL/Properties/Query with batch file conversion, all on one shared input), JSON to Java/TS/Go entities |
-| Network Tools 网络工具 | 9 | Nginx Config Generator, IP Toolkit (egress IP, geo lookup, subnet mask, IP↔number, random IP/MAC), Site Diagnosis Toolkit (DNS/NS/links/SEO/headers/WebCheck on one shared URL), Webmaster Toolkit (robots.txt + shields badge), Browser Toolkit (environment info, cookies, UA generation, library, parsing, local environment scoring and opt-in DNS checks), API Workbench (including curl to code), File Transfer Toolkit (LAN WebRTC drop, phone-as-QR-scanner, air-gapped QR send / receive / salvage) |
-| Image Tools 图像处理 | 8 | Image compressor, format converter (JPG/PNG/WebP/ICO/GIF/AVIF), image ↔ Base64, image to ASCII, Favicon Generator, QR Toolkit (generate, scan, batch ZIP, templates), stamp generator, Text to Handwriting (DOCX text import, adjustable handwriting, print-ready PNG and PDF) |
-| Text Tools 文本处理 | 1 | Text Toolkit: counter, occurrence ranking, sort, dedupe, case converter, multi-line processor, diff, and a Text to ASCII Art tab with FIGlet fonts, filters, TXT and PNG exports |
-| Markdown, Mermaid & LaTeX | 3 | Live Markdown editor, Mermaid diagrams with SVG/PNG export, and LaTeX equations with Word export and optional OCR |
+| Developer Utilities 开发调试 | 12 | Frontend Design Toolkit (radius, gradient + 180 presets, clip path, divider, neumorphism, color conversion, palette + 161 traditional colors, WCAG contrast, color-blindness simulation), Developer Reference handbook (status codes/headers/methods/ports/MIME/Linux/MQTT), Random Toolkit (UUID/number/password), Regex Toolkit, Link Parser Toolkit (vmess/thunder/magnet/Type7), Dev Calc Toolkit (radix/size/CRC/PPI), Code Formatter Toolkit, Identity Generator (including Chinese names, phone numbers, credit codes and sample paragraphs), plus timestamp, URL parser, cron, diff, SSL cert, API Workbench (collections and environments, parameter table, GraphQL and multipart, OAuth 2.0, scripts and test assertions, WebSocket and SSE, OpenAPI / Postman / HAR exchange, code generation, local mock, load test), curl-to-code, text & code diff toolkit |
+| Data Formats 数据格式 | 1 | JSON & Code Toolkit (Java, Python, Rust, C, C++ and Go formatting + JSON format/minify/validate + JSONPath query + Schema + structural diff + nine-format converter JSON/XML/YAML/CSV/NDJSON/Markdown/SQL/Properties/Query with batch file conversion, all on one shared input), JSON to Java/TS/Go entities |
+| Network Tools 网络工具 | 9 | Nginx Config Generator, IP Toolkit (egress IP, geo lookup, subnet mask, IP↔number, random IP/MAC), Site Diagnosis Toolkit (DNS/NS/links/SEO/headers/WebCheck on one shared URL), Webmaster Toolkit (robots.txt + shields badge), Browser Toolkit (environment info, cookies, UA generation, library, parsing, local environment scoring and opt-in DNS checks), API Workbench (including curl to code), File Transfer Toolkit (LAN WebRTC drop, phone-as-QR-scanner, air-gapped QR send / receive / direct scan) |
+| Image Tools 图像处理 | 8 | Image compressor, format converter (JPG/PNG/WebP/ICO/GIF/AVIF/BMP/TIFF), image ↔ Base64, image to ASCII, Favicon Generator, QR Toolkit (generate, scan, batch ZIP, templates), stamp generator, Text to Handwriting (DOCX text import, adjustable handwriting, print-ready PNG and PDF) |
+| Text Tools 文本处理 | 1 | Text Toolkit: simplified/traditional conversion, pinyin, counter, occurrence ranking, sort, dedupe, case converter, multi-line processor, diff, and a Text to ASCII Art tab with FIGlet fonts, filters, TXT and PNG exports |
+| Markdown, Mermaid & LaTeX | 3 | Live Markdown editor, Mermaid diagrams with SVG/PNG export, and LaTeX equations with Word export |
 
 Full tool lists per category are in the [中文说明](#中文说明) section below and on the live site.
 
@@ -84,7 +84,7 @@ Distributed under the **MIT License**. See [LICENSE](./LICENSE).
 - **本地设置中心**：主题、语言（中文 / English）、草稿开关、本地匿名统计开关、本地数据清空、快捷键入口。
 - **按需加载**：每个工具独立分包，首页不加载全部工具代码。
 - **API 工作台**：Postman 式集合 / 环境与变量继承、参数表格与 URL 双向绑定、GraphQL 与 multipart 请求体、API Key 与 OAuth 2.0、Pre-request 脚本与 Tests 断言（内联 Worker 沙箱，失控脚本会被终止而不拖住页面）、响应多视图与差异对比、WebSocket 与 SSE、OpenAPI / Postman / HAR 等格式互转导入、curl / fetch / axios / Python / Go / Java / PHP 代码生成、本地 Mock 挡板与可部署 Worker、并发压测与延迟分位统计。集合与环境只存本机。
-- **文件传输工具箱**：同一 Wi-Fi 下基于 WebRTC DataChannel 点对点互传文件与文本；内网信令部署时手机只扫一次即可自动配对，静态托管自动回退离线配对。手机可充当电脑的扫码器实时回传二维码内容，主机也能直接生成原文二维码；二维码发送 / 接收合并在同一页签，DQX 帧集齐后自动显示原文；物理隔离网络支持逐帧发送、连续接收与录屏回收。文件和内容不经过服务器。
+- **文件传输工具箱**：同一 Wi-Fi 下基于 WebRTC DataChannel 点对点互传文件与文本；内网信令部署时手机只扫一次即可自动配对，静态托管自动回退离线配对。手机可充当电脑的扫码器实时回传二维码内容，主机也能直接生成原文二维码；二维码发送 / 接收合并在同一页签，DQX 帧集齐后自动显示原文；物理隔离网络支持逐帧发送、连续接收，短文本支持微信直扫。文件和内容不经过服务器。
 
 ## 工具清单
 
@@ -108,7 +108,7 @@ Mermaid 编辑器提供示例模板、实时预览、语法错误提示和本地
 
 ### 数据格式（1）
 
-JSON 工具箱（格式化/压缩/校验 + JSONPath 查询 + Schema 校验生成 + JSON 结构化对比 + 九种格式互转（JSON/XML/YAML/CSV/NDJSON/Markdown 表格/SQL INSERT/Properties/Query），共享同一份输入，并可拖入文件批量转换后逐个或打包下载）、JSON 转多语言实体类。
+JSON 与代码工具箱（Java、Python、Rust、C、C++、Go 代码格式化 + JSON 格式化/压缩/校验 + JSONPath 查询 + Schema 校验生成 + JSON 结构化对比 + 九种格式互转（JSON/XML/YAML/CSV/NDJSON/Markdown 表格/SQL INSERT/Properties/Query），共享同一份输入，并可拖入文件批量转换后逐个或打包下载）、JSON 转多语言实体类。
 
 ### 图像处理（7）
 
@@ -120,7 +120,7 @@ JSON 工具箱（格式化/压缩/校验 + JSONPath 查询 + Schema 校验生成
 
 ### 网络工具（9）
 
-IP 与网络地址工具箱（出口 IP / 归属地 / 定位地图 / IP↔数字 / 子网掩码 / 随机 IP / MAC，共享一个 IP 输入）、网站诊断工具箱（DNS 记录 / NS 与注册 / 内外链 / SEO / 响应头 / WebCheck，共享一个 URL 输入）、站长工具（robots.txt + 徽章）、浏览器检测工具箱（环境信息 / Cookie / 随机 UA / UA 大全 / UA 解析 / 环境自检，DNS 连通性仅在点击后查询），以及 API 工作台、MCP 调试工具（Streamable HTTP / SSE，支持工具、资源与提示词）、网页自动刷新、文件传输工具箱（局域网互传含手机充当扫码器与文本二维码回传 / 二维码发送与接收合并页签 / 截图录屏回收，三个页签）。
+IP 与网络地址工具箱（出口 IP / 归属地 / 定位地图 / IP↔数字 / 子网掩码 / 随机 IP / MAC，共享一个 IP 输入）、网站诊断工具箱（DNS 记录 / NS 与注册 / 内外链 / SEO / 响应头 / WebCheck，共享一个 URL 输入）、站长工具（robots.txt + 徽章）、浏览器检测工具箱（环境信息 / Cookie / 随机 UA / UA 大全 / UA 解析 / 环境自检，DNS 连通性仅在点击后查询），以及 API 工作台、MCP 调试工具（Streamable HTTP / SSE，支持工具、资源与提示词）、网页自动刷新、文件传输工具箱（局域网互传含手机充当扫码器与文本二维码回传 / 二维码发送与接收合并页签 / 微信直扫，两个页签）。
 
 Nginx 配置生成器支持多站点、HTTPS、反向代理、PHP / Django 等预设，提供配置预览、ZIP 打包、分享链接和部署命令。生成逻辑改编自 [DigitalOcean NGINXConfig](https://github.com/digitalocean/nginxconfig.io/tree/dd290c0b706b8a8c2f86cfbffaae9c17715b431d)，保留 [MIT 许可](src/tools/nginx-config/upstream/LICENSE)。
 
@@ -155,6 +155,7 @@ Nginx 配置生成器支持多站点、HTTPS、反向代理、PHP / Django 等�
 npm install
 npm run dev          # 开发服务器，默认 http://localhost:5173
 npm run build        # 类型检查 + 生产构建
+npm run check:bundle # 在线构建后检查入口 JS/CSS（gzip 合计上限 180 KiB）和 AVIF 资源
 npm run build:single # 打包成单个可双击打开的离线 HTML（dist-single/DevToolbox.html）
 npm run build:ghpages # 生成 sitemap + 以 /devtoolbox/ 子路径构建（GitHub Pages 用）
 npm run preview      # 预览生产构建
@@ -191,6 +192,14 @@ src/
 
 工具页路由统一为 `/tools/:toolId`，收藏、最近使用、搜索与相关工具会自动生效。展示顺序（分类 + 分类内工具）由 `src/data/tools.ts` 按名称拼音首字母自动派生；若新工具以汉字开头且首字未收录在 `CJK_INITIAL_PINYIN` 表中，排序守卫测试会提示补一行拼音。英文界面下工具与分类改按 `nameEn` 字母序排列（分类分组不变），`ReferenceListTool`、`TransformTool`、`ToolError`（`{ zh, en }` 消息）等通用组件可直接复用，无需重复实现双语逻辑。
 
+## 在工具间传递结果
+
+JSON 格式化后，选择「发送到… → 文本对比 · 原文与结果」，左侧显示输入，右侧显示格式化结果。也可以只发送到左侧或右侧，与另一段内容比较。「撤销导入」可以恢复导入前的内容。API 响应、JSONPath 查询、格式转换、排序和去重等结果也可通过同一菜单继续处理。
+
+传递过程在当前标签页内完成，正文不会进入 URL 或浏览器历史。接收后遵循目标工具的草稿设置。开启自动保存时，JSON 和文本工具超过 200,000 个字符的序列化草稿只保存在内存中，刷新或关闭页面后会丢失。处理敏感响应前可在设置中关闭草稿。
+
+大文本对比在后台线程运行，超过 15 秒会停止并提示分段处理。差异视图每页最多显示 500 行，复制与下载仍使用完整对比结果。
+
 ## 数据与隐私
 
 - 大部分工具在浏览器本地运行，文本、JSON、YAML、XML、CSV、图片等内容默认不上传服务器。
@@ -213,6 +222,10 @@ src/
 
 ```bash
 npm run test:run
+npm run test:native:pdf
+npm run test:native:whiteboard
+npx playwright install chromium
+npm run check:offline  # 重新构建单文件，在断网浏览器验证格式化、传递、分页与撤销
 npm run coverage
 npm run typecheck
 npm run build
@@ -260,11 +273,11 @@ MCP_LOCAL_ENDPOINT=http://127.0.0.1:8766/mcp npm run dev
 ### 单文件离线包（放进目录双击就能用）
 
 ```bash
-npm run build:single   # 产物 dist-single/DevToolbox.html，约 62.5 MB，目录下不留其他文件
-npm run zip:single     # → DevToolbox-offline.zip，解压后就是那一个 HTML
+npm run build:single   # 产物 dist-single/DevToolbox.html，目录下不留其他文件
+npm run zip:single     # 独立执行即可，重新构建并校验 DevToolbox-offline.zip，输出 SHA-256
 ```
 
-把这个 HTML 拷到内网共享目录、NAS 或 U 盘，双击即可打开；要经过网盘 / IM / 邮件传输就先 zip，体积降到约 30%。`vite.config.single.ts` 关掉代码分割（`inlineDynamicImports`）、`base` 改为相对路径、字体与图片全部转 data URI；`scripts/inline-single.ts` 再把唯一的一个 JS 与 CSS 写进 HTML，并清掉目录里的其余中间产物。
+把这个 HTML 拷到内网共享目录、NAS 或 U 盘，双击即可打开；要经过网盘 / IM / 邮件传输就先 zip，压缩率随内置资源变化。`vite.config.single.ts` 关掉代码分割（`inlineDynamicImports`）、`base` 改为相对路径、字体与图片全部转 data URI；`scripts/inline-single.ts` 再把唯一的一个 JS 与 CSS 写进 HTML，并清掉目录里的其余中间产物。
 
 离线包会合并各工具的依赖、字体、图像与 AVIF 编码 WASM，体积随内置资源更新而变化；可用 `npm run zip:single` 压缩后分发。新增的图片转换、配色、繁简与拼音、Favicon 和二维码工具均可在本地使用。手写字体替换目前仅在网站构建提供本地英文 OCR，单文件版会禁用 OCR 按钮；照片叠加不受影响。
 
@@ -283,6 +296,10 @@ npm run zip:single     # → DevToolbox-offline.zip，解压后就是那一个 H
 
 ## 已知限制
 
+- 环境评分描述浏览器公开信号，不预测封禁。WebRTC 仅比较用户提供的同协议出口地址；无自有 DNS 探测域名时只提供 DoH 连通性诊断，无法据此证明 DNS 泄露。
+- TIFF 输出为无压缩 RGBA，需下载后用支持 TIFF 的软件查看；ICO 输入限 PNG 内嵌式。
+- 繁简与拼音字典在构建时按需裁剪并无损压缩，`npm run check:text-budget` 检查 800 KB 的 B4 预算和压缩后官方 golden 用例。
+
 - 在线查询类网络工具依赖第三方公开 API 与 CORS 代理，可用性与速率受上游影响，页面内已标注；路由追踪、SSL 套件检测、证书链查询、网页截图等需要服务端能力，不在纯前端范围内。
 - 文件传输工具箱的局域网页签要求两台设备在同一 Wi-Fi / 局域网（仅 host 候选，不穿 NAT），配对信息一次性有效；断线后未完成的文件需重新发送，不支持续传。
 - 一次扫码配对需要 `npm run start:lan` / `npm run dev:lan` 提供同源内网信令；纯静态托管会自动回退为交换回执的离线配对。配对链接一次性有效，房间 5 分钟过期。
@@ -296,13 +313,11 @@ npm run zip:single     # → DevToolbox-offline.zip，解压后就是那一个 H
 
 本项目基于 [MIT License](./LICENSE) 开源。
 
-
 ### 本地 API 工作台
 
 API 工作台是纯本地实现：REST、GraphQL、WebSocket、SSE、Socket.IO、MQTT、集合运行器、脚本和测试都在浏览器里跑，无需账号、后端、数据库或邮件服务，也不依赖任何 Hoppscotch 服务或官方前端。集合、环境与历史只存在本机浏览器，直接 `npm run dev` 即可使用。
 
 curl 转代码已合并到 API 工作台，旧地址自动跳转。
-
 
 ### 原生白板与 PDF 工作区
 
@@ -310,7 +325,7 @@ curl 转代码已合并到 API 工作台，旧地址自动跳转。
 - `/tools/pdf-toolkit`：完整 PDF 编辑器，正文与图片编辑、批注、表单、签名、OCR、脱敏、保护、页面整理、比较和导出。
 
 两套工作区的源码位于 `src/native-workspaces/`，在当前路由中直接运行原生 DOM。
-本地操作无需登录；Puter 云盘、共享、组织与 AI 功能使用原有 Puter SDK，需要网络及相应账号服务。
+白板保存在当前浏览器，PDF 编辑后可下载到本地。
 页面内部离开再返回会保留未保存文档；刷新或关闭前请保存或下载 PDF。
 白板会在 IndexedDB 自动保存。
 
@@ -322,4 +337,4 @@ curl 转代码已合并到 API 工作台，旧地址自动跳转。
 
 小人举牌：访问 `/tools/hold-up-sign`，输入文字即可生成斜向小人队列，支持随机造型、换行、透明背景及 PNG 下载。
 
-LaTeX 公式编辑器：访问 `/tools/latex-editor`，可编辑和预览公式、插入数学符号、导出图片与 Word 公式、转换代码和分享公式。图片与 PDF 识别、AI 助手可按需启用 Puter 云服务。
+LaTeX 公式编辑器：访问 `/tools/latex-editor`，可编辑和预览公式、插入数学符号、导出图片与 Word 公式、转换代码。

@@ -1,3 +1,4 @@
+import { useReceiveText } from '@/components/tool/SendToTool';
 import { lazy, Suspense, useState } from 'react';
 import { ArrowLeftRight, Code2, Braces, FileDiff, ListTree, ShieldCheck } from 'lucide-react';
 import { ToolkitTabs } from '@/components/tool/ToolkitTabs';
@@ -8,7 +9,7 @@ import { useToolkitMode } from '@/hooks/useToolkitMode';
 import { LazyPanel } from '@/components/tool/LazyPanel';
 import { ConverterPanel } from './json-toolkit/ConverterPanel';
 import { DiffPanel } from './json-toolkit/DiffPanel';
-import { FormatPanel } from './json-toolkit/FormatPanel';
+import { LanguageFormatPanel } from './json-toolkit/LanguageFormatPanel';
 import { JsonPathPanel } from './json-toolkit/JsonPathPanel';
 import { SchemaPanel } from './json-toolkit/SchemaPanel';
 
@@ -70,8 +71,11 @@ export default function JsonToolkitTool() {
 
   const panelProps = { input: inputState, setInput };
 
+  const receipt = useReceiveText('json-toolkit', inputState, diffRightState, setInput, setDiffRight);
+
   return (
     <div className="space-y-4">
+      {receipt}
       <ToolkitTabs<ToolkitMode>
           value={mode}
           onChange={setMode}
@@ -107,7 +111,7 @@ export default function JsonToolkitTool() {
       />
 
       <LazyPanel active={mode === 'format'}>
-        <FormatPanel {...panelProps} active={mode === 'format'} />
+        <LanguageFormatPanel {...panelProps} active={mode === 'format'} />
       </LazyPanel>
       <LazyPanel active={mode === 'path'}>
         <JsonPathPanel {...panelProps} active={mode === 'path'} />

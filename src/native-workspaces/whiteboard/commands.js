@@ -49,7 +49,7 @@ export function commandEntries({
   frames = [],
   // Whether sticky notes on a shared board show who added them.
   authorsShown = false,
-  // Whether Puter can show its dialog for feedback to the app's makers.
+
   feedback = false,
 }) {
   const entries = [];
@@ -737,12 +737,7 @@ export function commandEntries({
       "lines dots none snap grille points lignes aimant preferences",
     );
     add("timer", "Timer", "Board", "workshop countdown time minuteur atelier");
-    add(
-      "ai",
-      "AI assistant",
-      "Board",
-      "ai summarize summary themes cluster handwriting photo ocr generate ideas ia résumer thèmes manuscrit générer",
-    );
+
     add(
       "facilitation",
       "Facilitation",
@@ -839,19 +834,7 @@ export function commandEntries({
       "recovery restore versions restaurer",
       "Ctrl/Cmd+Alt/Option+Shift+H",
     );
-    add(
-      "share",
-      "Share board",
-      "Board",
-      "invite collaboration partager inviter",
-    );
-    add(
-      "cloud-save",
-      "Save to Puter",
-      "Board",
-      "save backup cloud sauvegarder nuage",
-      "Ctrl/Cmd+S",
-    );
+
     add(
       "home",
       "Back to boards",
@@ -899,12 +882,7 @@ export function commandEntries({
             ? "A board can contain at most 5,000 objects."
             : ""),
       );
-  add(
-    "join-shared",
-    "Join shared board",
-    "Board",
-    "invite collaboration rejoindre",
-  );
+
   add("import", "Import board file", "Board", "json import importer");
   add(
     "help",
@@ -941,12 +919,7 @@ export function commandEntries({
       "Help",
       "feedback suggestion bug problem idea report rétroaction suggestion signaler",
     );
-  add(
-    "migrate-miro",
-    "Migrate from Miro",
-    "Board",
-    "miro migration import migrer importer",
-  );
+
   const recentRank = new Map(recent.map((id, n) => [id, n]));
   const available = boards
     .filter((b) => !b.deletedAt && b.id !== board?.id)

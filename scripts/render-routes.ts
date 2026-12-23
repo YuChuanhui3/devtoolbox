@@ -69,7 +69,7 @@ const bodyFor = (path: string): string => {
       category
         ? `<nav aria-label="分类"><a href="${esc(href('/'))}">开发者在线工具箱</a> › <a href="${esc(href(`/category/${category.id}`))}">${esc(categorySeoTitle(category, getToolsByCategory(category.id).length).zh)}</a> › ${esc(tool.name)}</nav>`
         : '',
-      categoryNav(tool.category),
+
     ].join('\n');
   }
 
@@ -80,7 +80,7 @@ const bodyFor = (path: string): string => {
     return [h1, desc, categoryNav(id)].join('\n');
   }
 
-  if (path === '/about' || path === '/privacy') {
+  if (path === '/privacy') {
     return [h1, desc].join('\n');
   }
 

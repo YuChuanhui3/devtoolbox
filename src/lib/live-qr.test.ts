@@ -86,11 +86,19 @@ describe('startLiveQr', () => {
 
     const stats: LiveQrStats[] = [];
     const stop = await startLiveQr({ video, onText: () => {}, onStats: (next) => stats.push(next), intervalMs: 4 });
-    await wait(30);
-    video.videoWidth = 0;
-    video.readyState = 0;
-    await wait(80);
-    stop();
+    try {
+      await vi.waitFor(() => expect(stats.some(item => !item.stalled)).toBe(true));
+      video.videoWidth = 0;
+      video.readyState = 0;
+      const before = stats.at(-1)!.attempts;
+      await vi.waitFor(() => {
+        const latest = stats.at(-1)!;
+        expect(latest.stalled).toBe(true);
+        expect(latest.attempts).toBeGreaterThan(Math.max(3, before + 1));
+      });
+    } finally {
+      stop();
+    }
 
     expect(stats.some((item) => !item.stalled)).toBe(true);
     expect(stats[stats.length - 1].stalled).toBe(true);

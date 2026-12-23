@@ -152,8 +152,8 @@ export function PrivacyPage() {
               4
             </span>
             {t({
-              zh: '使用云端功能前，工具会说明发送的数据和服务方。例如，LaTeX 编辑器在提交识别或 AI 请求时，会将所选文件或请求内容发送给 Puter。',
-              en: 'Tools identify the data and provider before you use a cloud feature. For example, the LaTeX editor sends the selected file or request to Puter when you submit an OCR or AI request.',
+              zh: 'LaTeX 编辑、预览与导出均在浏览器本地完成。', en: 'LaTeX editing, previews and exports run in your browser.',
+
             })}
           </li>
           <li className="flex gap-3">

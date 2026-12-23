@@ -15,19 +15,17 @@ Trash|回收站
 Organization|组织
 Join an organization|加入组织
 Set up an organization|创建组织
-Boards stay in this browser until you sign in.|登录前，白板保存在当前浏览器中。
-Sign in|登录
-Sign out|退出登录
+
 Language|语言
 English|English
 Appearance|外观
 System|跟随系统
 Light|浅色
 Dark|深色
-Powered by Puter|由 Puter 提供云服务
+
 Whiteboard home|白板首页
 Command palette|命令面板
-Join shared board|加入共享白板
+
 Help and training|帮助与教程
 Keyboard shortcuts|键盘快捷键
 Apps|应用
@@ -58,17 +56,16 @@ Back to boards|返回白板库
 Board name|白板名称
 Saved on this device|已保存到本机
 On this device|保存在本机
-Saved to Puter|已保存到 Puter
-Save to Puter|保存到 Puter
+
 Version history|版本历史
 Export board|导出白板
 More tools|更多工具
-Share board|共享白板
+
 Personal board|个人白板
 Tasks|任务
 Timer|计时器
 Facilitation|研讨会工具
-AI assistant|AI 助手
+
 Comments|评论
 Find on board|在白板中查找
 Minimap|小地图
@@ -129,7 +126,7 @@ Print file|打印文件
 Print|打印
 Save|保存
 Save as|另存为
-Sign in to save|登录后保存
+
 All tools|全部工具
 Close tools panel|关闭工具面板
 Export a PDF|导出 PDF
@@ -204,7 +201,7 @@ Open file|打开文件
 Open PDF|打开 PDF
 Open a PDF|打开 PDF
 Open from device|从本机打开
-Open from Puter|从 Puter 打开
+
 New|新建
 New PDF|新建 PDF
 Blank PDF|空白 PDF
@@ -604,9 +601,7 @@ Selection tools|选择工具
 Use selection|使用选择区域
 Done editing|完成编辑
 New blank PDF|新建空白 PDF
-Open from Puter|从 Puter 打开
-Save a copy to Puter|保存副本到 Puter
-Save to another Puter folder|保存到其他 Puter 文件夹
+
 Reduce file size|减小文件大小
 Download pages as images|将页面下载为图片
 Protect with password|设置密码保护
@@ -632,10 +627,9 @@ Rich text (.rtf)|富文本（.rtf）
 Web page (.html)|网页（.html）
 Plain text (.txt)|纯文本（.txt）
 Image (PNG or JPEG)|图片（PNG 或 JPEG）
-Account|账号
-Manage account|管理账号
+
 Usage|使用情况
-Open Puter|打开 Puter
+
 Send feedback|发送反馈
 Your PDFs|我的 PDF
 Search PDFs|搜索 PDF
@@ -652,7 +646,7 @@ Keep editing|继续编辑
 Save as a new file|保存为新文件
 Replace it|替换文件
 Put it back|恢复原文件
-AI features require a Puter account.|AI 功能需要 Puter 账号。
+
 `;
 export const zh = Object.assign(Object.create(null), Object.fromEntries(entries.trim().split('\n').map(line=>line.split('|'))));
 export function translateChinese(value) {

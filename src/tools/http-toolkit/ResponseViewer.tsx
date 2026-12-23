@@ -1,3 +1,4 @@
+import { SendToTool } from '@/components/tool/SendToTool';
 import { useEffect, useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/Badge';
 import { Panel } from '@/components/ui/Panel';
@@ -178,6 +179,7 @@ export function ResponseViewer({ result, error, hint, previous, requestUrl }: {
               label={{ zh: '下载', en: 'Download' }}
             />
           ) : null}
+          <SendToTool text={result.text} />
           <CopyButton text={result.text} label={{ zh: '复制响应体', en: 'Copy body' }} />
         </span>
       </div>

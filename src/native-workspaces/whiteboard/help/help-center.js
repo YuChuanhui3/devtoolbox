@@ -35,50 +35,7 @@ export const GUIDES = [
       "Chaque outil a un raccourci, et Ctrl/Cmd K ouvre la palette de commandes. Objets du tableau énumère chaque objet pour le sélectionner et le modifier sans souris. Tab passe d’une commande à l’autre; Entrée modifie l’objet sélectionné; les flèches le déplacent; Échap annule.",
     ],
   },
-  {
-    role: "participant",
-    title: [
-      "Join a board and collaborate live",
-      "Se joindre à un tableau et collaborer en direct",
-    ],
-    body: [
-      "Open the invitation link and sign in with Puter. You see other people's cursors, selections, and edits as they happen. Your role decides what you can do: editors change content, commenters add comments, reactions, and votes, and viewers follow along, send live reactions, and raise their hand.",
-      "Ouvrez le lien d’invitation et connectez-vous avec Puter. Vous voyez les curseurs, les sélections et les modifications des autres en direct. Votre rôle détermine ce que vous pouvez faire : les éditeurs modifient le contenu, les commentateurs ajoutent des commentaires, des réactions et des votes, et les lecteurs suivent, envoient des réactions en direct et lèvent la main.",
-    ],
-  },
-  {
-    role: "participant",
-    title: [
-      "Comment, mention, and get notified",
-      "Commenter, mentionner et être avisé",
-    ],
-    body: [
-      "Choose Comment (C) and click an object or empty space. Reply in the thread, resolve it when done, and type @ followed by a name to mention someone. Mentions and replies appear under Notifications in the library and, if you verified your email, by email.",
-      "Choisissez Commentaire (C) et cliquez sur un objet ou un espace vide. Répondez dans le fil, résolvez-le une fois terminé et tapez @ suivi d’un nom pour mentionner quelqu’un. Les mentions et les réponses apparaissent sous Notifications dans la bibliothèque et, si vous avez vérifié votre courriel, par courriel.",
-    ],
-  },
-  {
-    role: "participant",
-    title: [
-      "Vote, react, and raise your hand",
-      "Voter, réagir et lever la main",
-    ],
-    body: [
-      "During a dot vote, a banner shows how many votes you have left. Click an object in the vote, or its Vote button, to vote, and the ✓ button under it to take a vote back; with the keyboard, choose the banner or open Facilitation, then Voting, and use the list. Answer polls in Facilitation, then Poll. To react to an object, select it and choose Add a reaction under it; choosing the same reaction again removes it. On a shared board, Live reactions and raise hand, in the row above the board, sends a reaction that floats up for everyone, and Raise hand puts your hand up for the facilitator until you choose it again. Commenters and editors vote, answer polls, and react to objects; viewers can send live reactions and raise their hand.",
-      "Pendant un vote par points, une bannière indique combien de votes il vous reste. Cliquez sur un objet soumis au vote, ou sur son bouton Voter, pour voter, et sur le bouton ✓ sous celui-ci pour retirer un vote; au clavier, choisissez la bannière ou ouvrez Animation, puis Votes, et utilisez la liste. Répondez aux sondages dans Animation, puis Sondage. Pour réagir à un objet, sélectionnez-le et choisissez Ajouter une réaction sous celui-ci; choisir la même réaction de nouveau la retire. Sur un tableau partagé, Réactions en direct et main levée, dans la rangée au-dessus du tableau, envoie une réaction qui s’élève à l’écran de tous, et Lever la main signale votre main levée à l’animateur jusqu’à ce que vous le choisissiez de nouveau. Les commentateurs et les éditeurs votent, répondent aux sondages et réagissent aux objets; les lecteurs peuvent envoyer des réactions en direct et lever la main.",
-    ],
-  },
-  {
-    role: "participant",
-    title: [
-      "Work offline or on a weak connection",
-      "Travailler hors ligne ou avec une connexion faible",
-    ],
-    body: [
-      "Your changes are kept on this device first and sent when the connection returns. The status beside the board name tells you when changes are waiting, live, or saved. Do not clear browser storage while changes are waiting.",
-      "Vos modifications sont d’abord conservées sur cet appareil et envoyées au retour de la connexion. L’état à côté du nom du tableau indique si des modifications sont en attente, en direct ou enregistrées. Ne videz pas le stockage du navigateur pendant que des modifications sont en attente.",
-    ],
-  },
+
   {
     role: "participant",
     title: ["Recover earlier work", "Récupérer un travail antérieur"],
@@ -87,142 +44,7 @@ export const GUIDES = [
       "Ouvrez Autres outils, puis Historique des versions. Restaurez une version entière, ouvrez-en une copie, restaurez les objets sélectionnés ou un cadre, ou récupérez les objets supprimés depuis. La restauration enregistre une nouvelle version; rien n’est perdu.",
     ],
   },
-  {
-    role: "facilitator",
-    title: ["Prepare a workshop", "Préparer un atelier"],
-    body: [
-      "Start from a facilitation playbook or template. Each step is a frame in order, so Frames and navigation and presentation mode walk through the agenda. Lock the frames and instructions you do not want moved, and add a timer.",
-      "Commencez à partir d’un guide ou d’un modèle d’animation. Chaque étape est un cadre ordonné; Cadres et navigation et le mode présentation suivent donc l’ordre du jour. Verrouillez les cadres et les consignes à ne pas déplacer, et ajoutez un minuteur.",
-    ],
-  },
-  {
-    role: "facilitator",
-    title: [
-      "Guide attention during a session",
-      "Diriger l’attention pendant une séance",
-    ],
-    body: [
-      "From Participants, bring one person or everyone to your view, or follow someone. Presentation mode shows selected frames without exposing the rest of the board. The shared timer keeps everyone on time.",
-      "À partir de Participants, amenez une personne ou tout le monde à votre vue, ou suivez quelqu’un. Le mode présentation montre les cadres choisis sans révéler le reste du tableau. Le minuteur partagé garde tout le monde dans les temps.",
-    ],
-  },
-  {
-    role: "facilitator",
-    title: ["Invite people with the right role", "Inviter avec le bon rôle"],
-    body: [
-      "Share board creates invitations as facilitator, editor, commenter, or viewer. Guests from outside your organization are marked in the participant list, and their access can expire. Link opens can point to one section. Board settings let you open the board to your organization or to anyone with the link, when your organization allows it.",
-      "Partager le tableau crée des invitations comme animateur, éditeur, commentateur ou lecteur. Les invités de l’extérieur de l’organisation sont signalés dans la liste des participants et leur accès peut expirer. Le lien peut pointer vers une seule section. Les paramètres du tableau permettent de l’ouvrir à l’organisation ou à toute personne ayant le lien, lorsque votre organisation l’autorise.",
-    ],
-  },
-  {
-    role: "facilitator",
-    title: ["Capture and share results", "Consigner et partager les résultats"],
-    body: [
-      "Group sticky notes by color, tag, or AI themes. Export frames as PDF, PowerPoint slides, images, SVG, or spreadsheets. PDF exports of large boards split across pages with an overview of the page grid.",
-      "Regroupez les notes adhésives par couleur, étiquette ou thème proposé par l’IA. Exportez des cadres en PDF, en diapositives PowerPoint, en images, en SVG ou en feuilles de calcul. Les exportations PDF des grands tableaux se répartissent sur plusieurs pages, avec une vue d’ensemble de la grille de pages.",
-    ],
-  },
-  {
-    role: "facilitator",
-    title: [
-      "Run a dot vote or a poll",
-      "Mener un vote par points ou un sondage",
-    ],
-    body: [
-      "Open Facilitation, then Voting. Choose the votable objects (all sticky notes, the selection, or the objects in chosen frames), votes per person, and a time limit, and whether votes are anonymous or results stay hidden until you reveal them, then choose Start voting. Participants select Vote on highlighted objects or use the list. For a question with set answers, use Poll. End voting to see the results, select the top results, or export them as CSV or JSON.",
-      "Ouvrez Animation, puis Votes. Choisissez les objets soumis au vote (toutes les notes adhésives, la sélection ou les objets des cadres choisis), le nombre de votes par personne et la durée, et si les votes sont anonymes ou si les résultats restent masqués jusqu’à ce que vous les dévoiliez, puis choisissez Commencer le vote. Les participants choisissent Voter sur les objets mis en évidence ou utilisent la liste. Pour une question à choix prédéfinis, utilisez Sondage. Terminez le vote pour voir les résultats, sélectionner les meilleurs résultats ou les exporter en CSV ou en JSON.",
-    ],
-  },
-  {
-    role: "facilitator",
-    title: [
-      "Collect ideas privately or anonymously",
-      "Recueillir des idées en privé ou de façon anonyme",
-    ],
-    body: [
-      "In Facilitation, Session, turn on Private mode so each person sees only their own new sticky notes until you choose Reveal all contributions. Turn on Anonymous input so new sticky notes, reactions, and editing indicators do not show who made them. Names are hidden in the app, not encrypted: board owners and organization audit logs still record who made each change.",
-      "Dans Animation, Séance, activez le mode privé pour que chaque personne ne voie que ses propres nouvelles notes adhésives jusqu’à ce que vous choisissiez Dévoiler toutes les contributions. Activez la saisie anonyme pour que les nouvelles notes adhésives, les réactions et les indicateurs de modification n’indiquent pas qui les a faits. Les noms sont masqués dans l’application, pas chiffrés : les propriétaires du tableau et les journaux d’audit de l’organisation enregistrent toujours l’auteur de chaque modification.",
-    ],
-  },
-  {
-    role: "facilitator",
-    title: [
-      "Control what participants change and see",
-      "Contrôler ce que les participants modifient et voient",
-    ],
-    body: [
-      "In Facilitation, Session, Participant access keeps the board Open, Locked (participants add sticky notes, vote, and react, but do not change others' work), or Frozen (no content changes; voting, reactions, and comments continue). Stage frames hides chosen frames and reveals them one at a time. Lock objects, or hide them from participants, from the selection toolbar.",
-      "Dans Animation, Séance, Accès des participants garde le tableau Ouvert, Verrouillé (les participants ajoutent des notes adhésives, votent et réagissent, mais ne modifient pas le travail des autres) ou Figé (aucune modification du contenu; les votes, réactions et commentaires continuent). Dévoiler les cadres par étapes masque les cadres choisis et les dévoile un à la fois. Verrouillez des objets, ou masquez-les aux participants, à partir de la barre d’outils de la sélection.",
-    ],
-  },
-  {
-    role: "facilitator",
-    title: [
-      "Follow an agenda and review the workshop",
-      "Suivre l’ordre du jour et faire le bilan de l’atelier",
-    ],
-    body: [
-      "In Facilitation, Agenda, each frame becomes a step, in frame order; Edit agenda steps sets each step's duration and instructions. Start agenda, then move with Next step and Previous step. Start workshop session in Session to record attendance and contributions; Summary then shows participation, activity over time, and the most reacted and voted objects, and Export summary as CSV saves them.",
-      "Dans Animation, Ordre du jour, chaque cadre devient une étape, dans l’ordre des cadres; Modifier les étapes de l’ordre du jour règle la durée et les consignes de chaque étape. Choisissez Commencer l’ordre du jour, puis passez d’une étape à l’autre avec Étape suivante et Étape précédente. Commencez la séance d’atelier dans Séance pour enregistrer les présences et les contributions; Bilan montre ensuite la participation, l’activité au fil du temps et les objets ayant suscité le plus de réactions et de votes, et Exporter le bilan en CSV les enregistre.",
-    ],
-  },
-  {
-    role: "admin",
-    title: ["Set up your organization", "Configurer votre organisation"],
-    body: [
-      "Choose Set up an organization in the library. Your Puter account becomes the account owner. In Organization settings, add your email domains and turn on domain capture so colleagues who verify a work email join automatically, or send invitation links.",
-      "Choisissez Créer une organisation dans la bibliothèque. Votre compte Puter devient le compte titulaire. Dans les paramètres de l’organisation, ajoutez vos domaines de courriel et activez la capture de domaine pour que les collègues qui vérifient un courriel professionnel se joignent automatiquement, ou envoyez des liens d’invitation.",
-    ],
-  },
-  {
-    role: "admin",
-    title: [
-      "Provision people from Google Workspace",
-      "Provisionner des personnes depuis Google Workspace",
-    ],
-    body: [
-      "Create an API key with the scim scope on the Security tab and give the SCIM base URL to your identity provider or automation. Provisioned people appear as pending until they sign in and verify that email; deactivating them ends their sessions everywhere. The REST API reference lists every endpoint.",
-      "Créez une clé d’API avec la portée scim dans l’onglet Sécurité et fournissez l’URL de base SCIM à votre fournisseur d’identité ou à votre automatisation. Les personnes provisionnées sont en attente jusqu’à leur connexion et à la vérification de ce courriel; leur désactivation met fin à leurs séances partout. La référence de l’API REST énumère chaque point de terminaison.",
-    ],
-  },
-  {
-    role: "admin",
-    title: [
-      "Send audit logs to Microsoft Sentinel",
-      "Envoyer les journaux d’audit à Microsoft Sentinel",
-    ],
-    body: [
-      "Create a data collection endpoint and rule with a custom table in Azure Monitor, register an application with the Monitoring Metrics Publisher role on the rule, then enter the tenant, application, secret, endpoint, rule ID, and stream on the Security tab. Send a test event to confirm delivery. Alerts for public sharing, guest access, and permission changes can go to email and Slack.",
-      "Créez un point de terminaison et une règle de collecte de données avec une table personnalisée dans Azure Monitor, inscrivez une application ayant le rôle Monitoring Metrics Publisher sur la règle, puis entrez le locataire, l’application, le secret, le point de terminaison, l’ID de la règle et le flux dans l’onglet Sécurité. Envoyez un événement d’essai pour confirmer la livraison. Les alertes de partage public, d’accès des invités et de changement d’autorisations peuvent être envoyées par courriel et dans Slack.",
-    ],
-  },
-  {
-    role: "admin",
-    title: [
-      "Govern sharing, AI, and retention",
-      "Encadrer le partage, l’IA et la conservation",
-    ],
-    body: [
-      "Policies control sharing outside the organization, guest access and expiry, public links, which AI features are available, how long audit logs and deleted boards are kept, and an organization-wide legal hold. The worker enforces every policy, not only the interface.",
-      "Les politiques contrôlent le partage à l’extérieur de l’organisation, l’accès des invités et son expiration, les liens publics, les fonctions d’IA offertes, la durée de conservation des journaux d’audit et des tableaux supprimés, ainsi qu’une conservation légale pour toute l’organisation. Le serveur applique chaque politique, pas seulement l’interface.",
-    ],
-  },
-  {
-    role: "admin",
-    title: ["Monitor adoption", "Suivre l’adoption"],
-    body: [
-      "The Overview tab reports active and inactive people, daily use, boards created, stale and duplicate boards, external sharing, and the largest sessions. Export reports as CSV or JSON, or schedule them by email.",
-      "L’onglet Vue d’ensemble présente les personnes actives et inactives, l’utilisation quotidienne, les tableaux créés, les tableaux inactifs et en double, le partage externe et les plus grandes séances. Exportez les rapports en CSV ou en JSON, ou programmez leur envoi par courriel.",
-    ],
-  },
-  {
-    role: "admin",
-    title: ["Migrate from Miro", "Migrer depuis Miro"],
-    body: [
-      "On the Boards tab, choose Migrate from Miro. Load your Miro boards with an access token, review a dry run, and migrate in phases. Owners and member roles carry over by email, a report lists every board's result, and a phase can be rolled back.",
-      "Dans l’onglet Tableaux, choisissez Migrer depuis Miro. Chargez vos tableaux Miro avec un jeton d’accès, examinez un essai et migrez par étapes. Les propriétaires et les rôles des membres sont conservés par courriel, un rapport indique le résultat de chaque tableau et une étape peut être annulée.",
-    ],
-  },
+
   {
     role: "start",
     title: ["Accessibility features", "Fonctions d’accessibilité"],
@@ -236,8 +58,7 @@ const ROLES = [
   ["all", "All guides"],
   ["start", "Getting started"],
   ["participant", "Participants"],
-  ["facilitator", "Facilitators"],
-  ["admin", "Administrators"],
+
 ];
 // Guides are found by the language they are shown in, so every guide found
 // shows what was typed: "table" does not bring up guides that only say

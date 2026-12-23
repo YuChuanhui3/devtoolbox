@@ -10,9 +10,9 @@
   --surface-3: #e9edf2;
   --line: rgba(15, 23, 42, 0.08);
   --line-strong: rgba(15, 23, 42, 0.14);
-  --ink: #111827;
+  --ink: #182a50;
   --ink-2: #4b5563;
-  --ink-3: #5f6b7a;
+  --ink-3: #485b78;
   --accent: #2563eb;
   --accent-strong: #1d4ed8;
   --accent-soft: rgba(33, 150, 243, 0.1);
@@ -89,7 +89,7 @@
   --color-danger-soft: var(--danger-soft);
   --color-code-bg: var(--code-bg);
 
-  --radius-card: 0.5rem;
+  --radius-card: 1.2rem;
   --shadow-card: var(--shadow-sm);
   --shadow-card-hover: var(--shadow-lg);
   --shadow-float: var(--shadow-md);
@@ -680,5 +680,289 @@
   [role='tab'],
   [role='combobox'] {
     min-height: 44px;
+  }
+}
+
+/* Glacier shell. Keep editors, menus and full-screen workspaces opaque. */
+@media screen {
+  .glacier {
+    --frost: #ffffff80;
+    --rim: #ffffffc9;
+    --depth: 0 10px 32px #1e34600b;
+    isolation: isolate;
+  }
+
+  .glacier::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(ellipse at 9% 45%, #a6e5ff, transparent 51%),
+      radial-gradient(ellipse at 90% 25%, #cdc0ff, transparent 48%),
+      linear-gradient(145deg, #effaff 20%, #d3e1ff 66%, #ffe4ef);
+  }
+
+  .dark .glacier {
+    --frost: #121d32b8;
+    --rim: #d8eaff29;
+    --depth: 0 10px 32px #0002;
+    --ink-3: #afbed6;
+  }
+
+  .dark .glacier::before {
+    background:
+      radial-gradient(ellipse at 0 42%, #103d56, transparent 55%),
+      radial-gradient(ellipse at 95% 20%, #302859, transparent 53%), #0a1120;
+  }
+
+  .glacier > header,
+  .glacier .glass-rail,
+  .glacier .glass-search,
+  .glacier .card-surface {
+    background-color: var(--frost);
+    border-color: var(--rim);
+    box-shadow: var(--depth);
+  }
+
+  .glacier > header,
+  .glacier .glass-search,
+  .glacier .glass-tool {
+    backdrop-filter: blur(22px) saturate(135%);
+  }
+
+  .glacier > header {
+    background-color: color-mix(in srgb, var(--surface) 40%, var(--frost));
+  }
+
+  .glacier .glass-search {
+    border-radius: 21px;
+    min-height: 62px;
+  }
+
+  .glacier .glass-tool {
+    padding: 1.25rem;
+    transition-duration: 200ms;
+  }
+
+  .glacier .glass-tool:hover {
+    background-color: color-mix(in srgb, var(--ice-menu) 48%, var(--frost));
+    border-color: var(--accent);
+    box-shadow: 0 12px 25px #243e8314;
+  }
+
+  .glass-tool { --tone: #526fff; }
+  .glass-tool:nth-child(6n+2) { --tone: #8553df; }
+  .glass-tool:nth-child(6n+3) { --tone: #049f99; }
+  .glass-tool:nth-child(6n+4) { --tone: #397eca; }
+  .glass-tool:nth-child(6n+5) { --tone: #da5793; }
+  .glass-tool:nth-child(6n) { --tone: #526fff; }
+
+  .glass-tool .glass-icon.bg-warn-soft { --tone: #cf710e; }
+
+  .glass-tool .glass-icon {
+    color: white;
+    background: linear-gradient(145deg, var(--tone), color-mix(in srgb, var(--tone), black 20%));
+    box-shadow: inset 0 2px 3px #fff6, 0 5px 13px color-mix(in srgb, var(--tone) 25%, transparent);
+  }
+}
+
+@media screen {
+  /* The listbox is portalled to body, outside the application shell. */
+  :root {
+    --ice-control: #ffffff76;
+    --ice-edge: #fffC;
+    --ice-tint: #5384df18;
+    --ice-active: linear-gradient(125deg, #fff, #edf6ffff);
+    --ice-menu: #f4f9ffeb;
+    --ice-shadow: 0 3px 12px #244a9414, inset 0 1px #ffffff4d;
+  }
+
+  .dark {
+    --ice-control: #20395e80;
+    --ice-edge: #aecfff38;
+    --ice-tint: #75bcff22;
+    --ice-active: linear-gradient(125deg, #244975, #203758);
+    --ice-menu: #102039f2;
+    --ice-shadow: 0 3px 12px #03081730, inset 0 1px #ffffff1a;
+  }
+
+  .glacier > :is(header, footer),
+  .glacier .glass-rail,
+  .glacier .glass-actions {
+    background: linear-gradient(115deg, var(--ice-control), var(--ice-tint)), var(--ice-control);
+    border-color: var(--ice-edge);
+    backdrop-filter: blur(24px) saturate(140%);
+    box-shadow: var(--depth);
+  }
+
+  .glacier .glass-drawer {
+    background: var(--ice-menu);
+    backdrop-filter: blur(24px);
+  }
+
+  .glacier > header .group > span:first-child,
+  .glacier > footer span.bg-accent-soft {
+    background: linear-gradient(135deg, #559dff, #3657de);
+    color: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px #276bea36, inset 0 1px #fff8;
+  }
+
+  .glacier > footer nav { gap: 4px; }
+  .glacier > footer nav > :is(a, button) {
+    padding: 7px 10px;
+    border-radius: 12px;
+  }
+
+  .glacier > footer nav > :is(a, button):hover,
+  .glacier .glass-sidebar nav :is(button, a):hover {
+    background-color: var(--ice-control);
+    color: var(--accent-strong);
+  }
+
+  .glacier .glass-sidebar nav .bg-accent-soft {
+    background: var(--ice-tint);
+  }
+
+  .glacier .glass-sidebar a[aria-current="page"],
+  .glacier > header button[aria-pressed="true"] {
+    background: var(--ice-active);
+    color: var(--accent-strong);
+    box-shadow: var(--ice-shadow);
+    font-weight: 600;
+  }
+
+  .glass-sidebar nav :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .glacier .glass-sidebar .border.bg-surface-2\/70,
+  .glacier .glass-rail > button,
+  .glacier > header .bg-surface,
+  .glacier main button.bg-surface,
+  .glacier :is(select, button[role="combobox"]) {
+    background-color: var(--ice-control);
+    border-color: var(--ice-edge);
+    box-shadow: var(--ice-shadow);
+  }
+
+  .glacier > header button.bg-surface,
+  .glacier main button.bg-surface:not(.glass-search, [role="tab"]),
+  .glacier :is(select, button[role="combobox"]) {
+    border-radius: 12px;
+  }
+
+  .glacier [role="tablist"] {
+    background: var(--ice-tint);
+    border-color: var(--ice-edge);
+    border-radius: 15px;
+    box-shadow: inset 0 1px 3px #2949770a;
+  }
+
+  .glacier .glass-tabs [role="tablist"] {
+    background: var(--ice-control);
+    backdrop-filter: blur(18px);
+    box-shadow: var(--ice-shadow);
+  }
+
+  .glacier [role="tablist"] > button {
+    border-radius: 11px;
+  }
+
+  .glacier [role="tablist"] > button:hover:not(:disabled) {
+    background-color: var(--ice-control);
+  }
+
+  .glacier [role="tablist"] > button[aria-selected="true"] {
+    color: var(--accent-strong);
+    background: var(--ice-active);
+    box-shadow: var(--ice-shadow);
+  }
+
+  .glacier .glass-tabs [role="tablist"] > button[aria-selected="true"] {
+    background: linear-gradient(125deg, #236bea, #4954d9);
+    color: white;
+    box-shadow: 0 3px 9px #234fc938, inset 0 1px #fff4;
+  }
+
+  .glacier :is(select, button[role="combobox"]):is(:hover, :focus-visible, [aria-expanded="true"]) {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .glass-options[role="listbox"] {
+    border-radius: 15px;
+    background: var(--ice-menu);
+    border-color: var(--ice-edge);
+    backdrop-filter: blur(24px) saturate(145%);
+    box-shadow: 0 14px 36px #11295830, var(--ice-shadow);
+  }
+
+  .glass-options [role="option"][aria-selected="true"] {
+    color: var(--accent-strong);
+    font-weight: 600;
+    background-color: var(--ice-tint);
+  }
+
+  .glass-options [role="option"].bg-accent-soft {
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+}
+
+@media screen {
+  /* Shared utility colors for in-flow content, including nested surface/40 etc. */
+  .glacier main {
+    --surface: var(--frost);
+    --surface-2: #c5dcfc75;
+    --surface-3: #8fb7ef57;
+    --code-bg: #edf6ff99;
+  }
+
+  .dark .glacier main {
+    --surface-2: #35517a73;
+    --surface-3: #5375a459;
+    --code-bg: #08162899;
+  }
+
+  .glacier main :is(.rounded-card, details, header).bg-surface {
+    border-color: var(--rim);
+    box-shadow: var(--depth);
+  }
+
+  .glacier main :is(header, details).bg-surface {
+    backdrop-filter: blur(18px) saturate(125%);
+  }
+
+  .glacier main details.bg-surface {
+    border-radius: 16px;
+  }
+
+  .glacier main details.bg-surface > summary {
+    border-radius: inherit;
+    outline-offset: -3px;
+  }
+
+  .glacier main details.bg-surface[open] > summary {
+    color: var(--accent-strong);
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  .glacier main details.bg-surface > summary + .rounded-card {
+    border: 0;
+    border-top: 1px solid var(--rim);
+    border-radius: 0 0 15px 15px;
+    background-color: var(--ice-tint);
+  }
+
+  /* Scrolling content must not show through floating controls. */
+  .glacier main :is(.sticky, .fixed, .absolute, [role="dialog"], [role="menu"]) {
+    --surface: var(--ice-menu);
+  }
+
+  .glacier main .sticky.bg-surface {
+    backdrop-filter: blur(20px);
   }
 }

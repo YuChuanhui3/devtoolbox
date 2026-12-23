@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { FolderSync, FolderUp, MonitorSmartphone, ScanLine, Send } from 'lucide-react';
-import { Badge } from '@/components/ui/Badge';
+import { FolderSync, FolderUp, UploadCloud, ScanLine, Send } from 'lucide-react';
+
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Panel } from '@/components/ui/Panel';
@@ -21,13 +21,12 @@ import { TextQrBoard } from './TextQrBoard';
 import { Timeline } from './Timeline';
 import { DqxResult, SessionProgress } from './DqxResult';
 
-const TOUCH_DEVICE = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0;
-
 interface DropPanelProps {
+  active: boolean;
   session: DqxSession;
 }
 
-export default function DropPanel({ session }: DropPanelProps) {
+export default function DropPanel({ active, session }: DropPanelProps) {
   const { t } = useI18n();
   const conn = useDropConnection();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -35,7 +34,7 @@ export default function DropPanel({ session }: DropPanelProps) {
   const attemptedPairRef = useRef('');
   const [pendingHuge, setPendingHuge] = useState<{ label: string; run: () => void } | null>(null);
   const [composer, setComposer] = useState('');
-  const [scanMode, setScanMode] = useState(TOUCH_DEVICE);
+  const [scanMode, setScanMode] = useState(false);
   const [manualScan, setManualScan] = useState('');
   const [mismatch, setMismatch] = useState<{ sid: string; crc: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -165,34 +164,230 @@ export default function DropPanel({ session }: DropPanelProps) {
   const sessions = session.sessions;
   const { complete } = session;
 
-  return (
-    <div className="space-y-4">
-      <ToolAlert
-        tone="info"
-        title={{ zh: '两台设备连接同一 Wi-Fi，数据点对点直传', en: 'Connect both devices to the same Wi-Fi; data goes peer-to-peer' }}
-        hint={{
-          zh: '文件不经过任何服务器。一方点「生成取件码」，另一方输入 6 位取件码或扫码即可接入；连上后可互传文本、文件，也能勾选「本机充当对方的扫码器」扫码回传。',
-          en: 'Files never pass through a server. One side taps "Generate pickup code"; the other joins with the 6-digit code or a QR scan. Once connected you can exchange text and files, or tick "Use this device as the peer\'s scanner" to forward hits.',
-        }}
-      />
-
-      {!window.isSecureContext ? (
+  const composerPanel = (
+    <Panel title={t({ zh: connected ? '发送内容' : '发送文件', en: connected ? 'Send content' : 'Send files' })} bodyClassName="space-y-3">
+      {pendingHuge ? (
         <ToolAlert
           tone="warning"
-          title={{ zh: '当前 HTTP 环境可能无法调用摄像头', en: 'The camera may be blocked on HTTP' }}
-          hint={{ zh: '配对与文本/文件传输仍可使用；手机扫码回传通常需要 HTTPS 或 localhost。', en: 'Pairing and text/file transfer still work; in-page phone scanning usually requires HTTPS or localhost.' }}
-        />
+          title={t({ zh: `「${pendingHuge.label}」合计超过 1GB`, en: `"${pendingHuge.label}" totals over 1GB` })}
+          hint={{
+            zh: '手机端内存有限，超大文件可能传输失败。确认仍要发送？',
+            en: 'Phones have limited memory; very large files may fail. Send anyway?',
+          }}
+        >
+          <div className="mt-2 flex gap-2">
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                pendingHuge.run();
+                setPendingHuge(null);
+              }}
+            >
+              {t({ zh: '仍要发送', en: 'Send anyway' })}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setPendingHuge(null)}>
+              {t({ zh: '取消', en: 'Cancel' })}
+            </Button>
+          </div>
+        </ToolAlert>
       ) : null}
-
-      <PairingFlow conn={conn} />
-
+      {!connected && conn.pendingBatch ? (
+        <ToolAlert
+          tone="info"
+          title={t({
+            zh: `已暂存 ${conn.pendingBatch.count} 项 · ${formatBytes(conn.pendingBatch.totalSize)}`,
+            en: `Staged ${conn.pendingBatch.count} item(s) · ${formatBytes(conn.pendingBatch.totalSize)}`,
+          })}
+          hint={{
+            zh: '对方输入取件码或扫码接入后，这份清单会自动送达。想换内容可取消暂存重新选择。',
+            en: 'The manifest ships automatically once the peer joins with your pickup code. Clear it to pick different content.',
+          }}
+        >
+          <div className="mt-2">
+            <Button variant="ghost" size="sm" onClick={conn.clearPendingBatch}>
+              {t({ zh: '取消暂存', en: 'Clear staged batch' })}
+            </Button>
+          </div>
+        </ToolAlert>
+      ) : null}
+      <div
+        className="space-y-3 rounded-card border border-dashed border-line bg-surface-2/50 p-4 transition-colors hover:border-ink-3"
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={(event) => void handleDrop(event)}
+      >
+        {connected ? (
+          <Textarea
+            value={composer}
+            onChange={(event) => setComposer(event.target.value)}
+            onPaste={(event) => {
+              const files = Array.from(event.clipboardData.files).filter((f) => f.size > 0);
+              if (files.length) {
+                event.preventDefault();
+                onFilesPicked(files);
+              }
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing && !event.shiftKey) {
+                event.preventDefault();
+                if (composer.trim()) {
+                  conn.sendText(composer);
+                  setComposer('');
+                }
+              }
+            }}
+            rows={3}
+            placeholder={t({
+              zh: '输入文本直接发送；粘贴截图或选择文件后由对方确认接收（Enter 发送，Shift+Enter 换行）',
+              en: 'Type text to send; paste a screenshot or pick files for the peer to confirm (Enter sends, Shift+Enter for a new line)',
+            })}
+            className="text-sm"
+            aria-label={t({ zh: '发送内容', en: 'Send content' })}
+          />
+        ) : (
+          <button type="button" className="flex w-full flex-col items-center gap-2 py-4" onClick={() => fileInputRef.current?.click()}>
+            <UploadCloud className="h-10 w-10 text-ink-2" strokeWidth={1.4} />
+            <span className="font-semibold">{t({ zh: '点击选择或拖入文件', en: 'Choose or drop files' })}</span>
+            <span className="text-xs text-ink-3">
+              {t({ zh: '自动生成取件码，等待对方确认接收', en: 'Creates a pickup code for the recipient' })}
+            </span>
+          </button>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            className="hidden"
+            onChange={(event) => {
+              if (event.target.files) onFilesPicked(event.target.files);
+              event.target.value = '';
+            }}
+          />
+          {connected && (
+            <>
+              <Button variant="secondary" size="sm" onClick={() => fileInputRef.current?.click()}>
+                <UploadCloud className="h-3.5 w-3.5" aria-hidden="true" />
+                {t({ zh: '选择文件', en: 'Choose files' })}
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                className="ml-auto"
+                onClick={() => {
+                  conn.sendText(composer);
+                  setComposer('');
+                }}
+                disabled={!connected || !composer.trim()}
+              >
+                <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                {t({ zh: '发送', en: 'Send' })}
+              </Button>
+            </>
+          )}
+        </div>
+        <div className="flex flex-wrap justify-center items-center gap-2">
+          <input
+            ref={folderInputRef}
+            type="file"
+            multiple
+            className="hidden"
+            onChange={(event) => {
+              if (event.target.files) onFolderPicked(event.target.files);
+              event.target.value = '';
+            }}
+            {...{ webkitdirectory: '', directory: '' }}
+          />
+          <Button variant="secondary" size="sm" onClick={() => folderInputRef.current?.click()}>
+            <FolderUp className="h-3.5 w-3.5" aria-hidden="true" />
+            {t({ zh: '选择文件夹', en: 'Choose folder' })}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void sendSyncDir()}
+            disabled={!conn.fsWritable || syncBusy}
+            title={
+              conn.fsWritable
+                ? t({ zh: '选取本机文件夹，比对差异后增量同步', en: 'Pick a local folder and sync only the differences' })
+                : t({ zh: '需要 HTTPS 且浏览器支持目录读写', en: 'Requires HTTPS and browser directory access' })
+            }
+          >
+            <FolderSync className="h-3.5 w-3.5" aria-hidden="true" />
+            {syncBusy ? t({ zh: '读取目录…', en: 'Reading folder…' }) : t({ zh: '发送并同步文件夹', en: 'Sync folder' })}
+          </Button>
+        </div>
+      </div>
+      {conn.phase === 'idle' && (
+        <Button className="w-full" variant="secondary" onClick={() => void conn.startAsInitiator()}>
+          <ScanLine className="h-4 w-4" />
+          {t({ zh: '生成取件码 · 手机扫码连接', en: 'Pair via pickup code or QR' })}
+        </Button>
+      )}
+      {connected ? (
+        <div className="space-y-3 border-t border-dashed border-line pt-3">
+          <Checkbox
+            checked={scanMode}
+            onChange={setScanMode}
+            label={t({ zh: '本机充当对方的扫码器', en: "Use this device as the peer's scanner" })}
+            description={t({
+              zh: '开启摄像头后，扫码结果会实时发送给对方。',
+              en: 'When ticked the camera scans continuously and forwards every result to the peer; DQX protocol frames are reassembled and inflated automatically. On a computer with no camera, turn it off and paste instead.',
+            })}
+            className="text-xs"
+          />
+          {scanMode ? <Scanner active={active} mode="any" onResult={(text) => conn.sendScan(text)} /> : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <Textarea
+              value={manualScan}
+              onChange={(event) => setManualScan(event.target.value)}
+              rows={2}
+              mono
+              className="min-w-0 flex-1 text-[11px]"
+              placeholder={t({
+                zh: '摄像头扫不到时，把二维码内容粘贴到这里再回传',
+                en: "Camera can't read it? Paste the QR content here and forward it",
+              })}
+              aria-label={t({ zh: '手动回传扫码内容', en: 'Forward scanned content manually' })}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={!manualScan.trim()}
+              onClick={() => {
+                conn.sendScan(manualScan);
+                setManualScan('');
+              }}
+            >
+              <ScanLine className="h-3.5 w-3.5" aria-hidden="true" />
+              {t({ zh: '回传给对方', en: 'Forward to peer' })}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </Panel>
+  );
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span className="flex items-center gap-2">
+          <span className={connected ? 'h-2 w-2 rounded-full bg-ok' : 'h-2 w-2 rounded-full bg-ink-3'} />
+          {connected
+            ? t({ zh: '已连接', en: 'Connected' }) + ' · ' + (conn.peerLabel || 'WebRTC')
+            : t({ zh: '两台设备连接同一 Wi-Fi，文件点对点直传', en: 'Use the same Wi-Fi for direct transfers' })}
+        </span>
+        {connected && <EndSessionButton onClick={conn.cancelPairing} />}
+      </div>
+      {connected ? composerPanel : <PairingFlow conn={conn}>{composerPanel}</PairingFlow>}
       {connected ? <ScanInbox items={conn.items} /> : null}
-      {connected ? <TextQrBoard /> : null}
 
       {sessions.length > 0 ? (
         <Panel
           title={t({ zh: 'DQX 接收与原文还原', en: 'DQX receiving & restored content' })}
-          subtitle={t({ zh: '协议帧自动重组、校验并解压；完成后下方直接显示原始文本或文件', en: 'Protocol frames are reassembled, verified and inflated automatically; the original text or file appears below' })}
+          subtitle={t({
+            zh: '协议帧自动重组、校验并解压；完成后下方直接显示原始文本或文件',
+            en: 'Protocol frames are reassembled, verified and inflated automatically; the original text or file appears below',
+          })}
           actions={
             <Button variant="ghost" size="sm" onClick={session.reset}>
               {t({ zh: '清空重来', en: 'Reset' })}
@@ -212,209 +407,22 @@ export default function DropPanel({ session }: DropPanelProps) {
       {conn.items.length > 0 && conn.phase !== 'idle' ? (
         <Panel
           title={t({ zh: '传输会话', en: 'Transfer session' })}
-          subtitle={conn.peerLabel ? t({ zh: `已连接：${conn.peerLabel}`, en: `Connected: ${conn.peerLabel}` }) : t({ zh: '等待连接…', en: 'Waiting for connection…' })}
-          actions={<EndSessionButton onClick={conn.cancelPairing} />}
+          subtitle={
+            conn.peerLabel
+              ? t({ zh: `已连接：${conn.peerLabel}`, en: `Connected: ${conn.peerLabel}` })
+              : t({ zh: '等待连接…', en: 'Waiting for connection…' })
+          }
         >
           <Timeline items={conn.items} conn={conn} />
         </Panel>
       ) : null}
 
-      <Panel bodyClassName="space-y-2">
-          {pendingHuge ? (
-            <ToolAlert
-              tone="warning"
-              title={t({ zh: `「${pendingHuge.label}」合计超过 1GB`, en: `"${pendingHuge.label}" totals over 1GB` })}
-              hint={{ zh: '手机端内存有限，超大文件可能传输失败。确认仍要发送？', en: 'Phones have limited memory; very large files may fail. Send anyway?' }}
-            >
-              <div className="mt-2 flex gap-2">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => {
-                    pendingHuge.run();
-                    setPendingHuge(null);
-                  }}
-                >
-                  {t({ zh: '仍要发送', en: 'Send anyway' })}
-                </Button>
-                <Button variant="ghost" size="sm" onClick={() => setPendingHuge(null)}>
-                  {t({ zh: '取消', en: 'Cancel' })}
-                </Button>
-              </div>
-            </ToolAlert>
-          ) : null}
-          {!connected && conn.pendingBatch ? (
-            <ToolAlert
-              tone="info"
-              title={t({
-                zh: `已暂存 ${conn.pendingBatch.count} 项 · ${formatBytes(conn.pendingBatch.totalSize)}`,
-                en: `Staged ${conn.pendingBatch.count} item(s) · ${formatBytes(conn.pendingBatch.totalSize)}`,
-              })}
-              hint={{
-                zh: '对方输入取件码或扫码接入后，这份清单会自动送达。想换内容可取消暂存重新选择。',
-                en: 'The manifest ships automatically once the peer joins with your pickup code. Clear it to pick different content.',
-              }}
-            >
-              <div className="mt-2">
-                <Button variant="ghost" size="sm" onClick={conn.clearPendingBatch}>
-                  {t({ zh: '取消暂存', en: 'Clear staged batch' })}
-                </Button>
-              </div>
-            </ToolAlert>
-          ) : null}
-          <div
-            className="space-y-2 rounded-card border border-dashed border-line p-2"
-            onDragOver={(event) => event.preventDefault()}
-            onDrop={(event) => void handleDrop(event)}
-          >
-          {connected ? (
-          <Textarea
-            value={composer}
-            onChange={(event) => setComposer(event.target.value)}
-            onPaste={(event) => {
-              const files = Array.from(event.clipboardData.files).filter((f) => f.size > 0);
-              if (files.length) {
-                event.preventDefault();
-                onFilesPicked(files);
-              }
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey) {
-                event.preventDefault();
-                if (composer.trim()) {
-                  conn.sendText(composer);
-                  setComposer('');
-                }
-              }
-            }}
-            rows={3}
-            placeholder={t({ zh: '输入文本直接发送；粘贴截图或选择文件后由对方确认接收（Enter 发送，Shift+Enter 换行）', en: 'Type text to send; paste a screenshot or pick files for the peer to confirm (Enter sends, Shift+Enter for a new line)' })}
-            className="text-sm"
-            aria-label={t({ zh: '发送内容', en: 'Send content' })}
-          />
-          ) : (
-            <p className="text-xs text-ink-2 px-1">
-              {t({
-                zh: '还没连接也能先选文件：生成取件码等对方输入接入，连上后清单自动送达（先选后发）。',
-                en: 'No connection needed to pick files first: generate a pickup code, and the manifest ships automatically once the peer joins (pick now, send on connect).',
-              })}
-            </p>
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              className="hidden"
-              onChange={(event) => {
-                if (event.target.files) onFilesPicked(event.target.files);
-                event.target.value = '';
-              }}
-            />
-            <Button variant="secondary" size="sm" onClick={() => fileInputRef.current?.click()}>
-              <MonitorSmartphone className="h-3.5 w-3.5" aria-hidden="true" />
-              {t({ zh: '选择文件', en: 'Choose files' })}
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              className="ml-auto"
-              onClick={() => {
-                conn.sendText(composer);
-                setComposer('');
-              }}
-              disabled={!connected || !composer.trim()}
-            >
-              <Send className="h-3.5 w-3.5" aria-hidden="true" />
-              {t({ zh: '发送', en: 'Send' })}
-            </Button>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              ref={folderInputRef}
-              type="file"
-              multiple
-              className="hidden"
-              onChange={(event) => {
-                if (event.target.files) onFolderPicked(event.target.files);
-                event.target.value = '';
-              }}
-              {...{ webkitdirectory: '', directory: '' }}
-            />
-            <Button variant="secondary" size="sm" onClick={() => folderInputRef.current?.click()}>
-              <FolderUp className="h-3.5 w-3.5" aria-hidden="true" />
-              {t({ zh: '选择文件夹', en: 'Choose folder' })}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void sendSyncDir()}
-              disabled={!conn.fsWritable || syncBusy}
-              title={
-                conn.fsWritable
-                  ? t({ zh: '选取本机文件夹，比对差异后增量同步', en: 'Pick a local folder and sync only the differences' })
-                  : t({ zh: '需要 HTTPS 且浏览器支持目录读写', en: 'Requires HTTPS and browser directory access' })
-              }
-            >
-              <FolderSync className="h-3.5 w-3.5" aria-hidden="true" />
-              {syncBusy ? t({ zh: '读取目录…', en: 'Reading folder…' }) : t({ zh: '发送并同步文件夹', en: 'Sync folder' })}
-            </Button>
-            <p className="text-[11px] text-ink-3">
-              {t({ zh: '可把文件夹直接拖进上方虚线区域', en: 'Drop a folder onto the dashed area above' })}
-            </p>
-          </div>
-          </div>
-
-          {connected ? (
-          <div className="space-y-3 border-t border-dashed border-line pt-3">
-            <Checkbox
-              checked={scanMode}
-              onChange={setScanMode}
-              label={t({ zh: '本机充当对方的扫码器', en: 'Use this device as the peer\'s scanner' })}
-              description={t({
-                zh: '勾选后摄像头连续扫码，每个结果实时回传给对方；扫到 DQX 协议帧会自动重组解压。没有摄像头的电脑关掉它，用下方粘贴框转发。',
-                en: 'When ticked the camera scans continuously and forwards every result to the peer; DQX protocol frames are reassembled and inflated automatically. On a computer with no camera, turn it off and paste instead.',
-              })}
-              className="text-xs"
-            />
-            {scanMode ? <Scanner active mode="any" onResult={(text) => conn.sendScan(text)} /> : null}
-            <div className="flex flex-wrap items-center gap-2">
-              <Textarea
-                value={manualScan}
-                onChange={(event) => setManualScan(event.target.value)}
-                rows={2}
-                mono
-                className="min-w-0 flex-1 text-[11px]"
-                placeholder={t({ zh: '摄像头扫不到时，把二维码内容粘贴到这里再回传', en: 'Camera can\'t read it? Paste the QR content here and forward it' })}
-                aria-label={t({ zh: '手动回传扫码内容', en: 'Forward scanned content manually' })}
-              />
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={!manualScan.trim()}
-                onClick={() => {
-                  conn.sendScan(manualScan);
-                  setManualScan('');
-                }}
-              >
-                <ScanLine className="h-3.5 w-3.5" aria-hidden="true" />
-                {t({ zh: '回传给对方', en: 'Forward to peer' })}
-              </Button>
-            </div>
-          </div>
-          ) : null}
-      </Panel>
-
-      <p className="text-center text-[11px] text-ink-3">
-        {t({
-          zh: '取件码使用一次即失效；连接后保持页面打开即可反复互传文本、文件与扫码结果，无需重新配对。',
-          en: 'A pickup code works once. Keep both pages open to exchange text, files and scan results without pairing again.',
-        })}
-      </p>
-      <Badge tone="neutral" className="mx-auto block w-fit">
-        <Send className="h-3 w-3" aria-hidden="true" />
-        {t({ zh: 'WebRTC DataChannel · 局域网直连 · ZXing 扫码回传', en: 'WebRTC DataChannel · LAN direct · ZXing scan forward' })}
-      </Badge>
+      {connected && (
+        <details>
+          <summary className="cursor-pointer text-sm text-ink-2">{t({ zh: '展示文本二维码', en: 'Show text QR codes' })}</summary>
+          <TextQrBoard />
+        </details>
+      )}
     </div>
   );
 }

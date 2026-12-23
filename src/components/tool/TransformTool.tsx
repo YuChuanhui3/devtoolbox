@@ -1,3 +1,4 @@
+import { SendToTool } from './SendToTool';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { ArrowLeftRight, Play } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -21,6 +22,7 @@ import { countTextStats } from '@/lib/text';
 
 export interface TransformToolProps {
   transform: (input: string) => string | Promise<string>;
+  actionLabel?: Localized;
   sample: string;
   inputLabel: Localized;
   outputLabel: Localized;
@@ -48,10 +50,12 @@ export interface TransformToolProps {
   onValueChange?: (value: string) => void;
   /** 面板是否处于活动模式（keep-alive 多面板同挂载时门控 ⌘Enter），默认 true。 */
   active?: boolean;
+  allowTransfer?: boolean;
 }
 
 export function TransformTool({
   transform,
+  actionLabel = { zh: '转换', en: 'Convert' },
   sample,
   inputLabel,
   outputLabel,
@@ -76,6 +80,7 @@ export function TransformTool({
   value,
   onValueChange,
   active = true,
+  allowTransfer = false,
 }: TransformToolProps) {
   const controlled = value !== undefined;
   const io = useToolIO('', controlled ? { draftless: true } : undefined);
@@ -160,7 +165,7 @@ export function TransformTool({
           <Play className="h-4 w-4" aria-hidden="true" />
           {io.isRunning
             ? t({ zh: '处理中…', en: 'Working…' })
-            : t({ zh: '转换', en: 'Convert' })}
+            : t(actionLabel)}
         </Button>
 
         {showSwap ? (
@@ -216,6 +221,7 @@ export function TransformTool({
               }
             }}
           />
+          {allowTransfer && <SendToTool text={io.output} original={inputText} />}
           <CopyButton text={io.output} label={t({ zh: '复制结果', en: 'Copy result' })} />
           <DownloadButton filename={outputFilename} content={io.output} mime={outputMime} />
         </div>

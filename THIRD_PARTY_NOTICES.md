@@ -444,3 +444,23 @@ A copy of the Apache License, Version 2.0 is reproduced below.
 
    END OF TERMS AND CONDITIONS
 ```
+
+## OpenCC-JS golden test corpus
+
+https://github.com/nk2028/opencc-js/tree/main/test/golden
+
+MIT License (test harness/corpus packaging); dictionary derivations retain the Apache-2.0 notices above.
+
+Copyright (c) 2020-2021 The nk2028 Project. The fixture contains 24 nonempty input lines and their three official expected conversions; it is not website copy.
+
+## Dictionary build representation
+
+https://github.com/nk2028/opencc-js and https://github.com/zh-lx/pinyin-pro
+
+The OpenCC dictionaries (Apache-2.0) and pinyin-pro data (MIT) listed above are losslessly packed for production. Locale selection, UTF-16LE/DEFLATE encoding and ASCII storage change their representation only. All upstream copyright notices remain applicable. Decoding uses fflate (MIT, notice above), locally, with no CDN or runtime code evaluation.
+
+## Browser code formatters
+
+- [@wasm-fmt/clang-format](https://www.npmjs.com/package/@wasm-fmt/clang-format) — MIT, with LLVM and WASI notices included in the package.
+- [@wasm-fmt/ruff_fmt](https://www.npmjs.com/package/@wasm-fmt/ruff_fmt) and [@wasm-fmt/gofmt](https://www.npmjs.com/package/@wasm-fmt/gofmt) — MIT or Apache-2.0.
+- [@scalar/rust-fmt](https://www.npmjs.com/package/@scalar/rust-fmt) — MIT, with Rust and option-ext notices in the package's licenses directory.

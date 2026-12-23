@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, Maximize2 } from 'lucide-react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { localizeWorkspace } from '../native-workspaces/localize.js';
-import { getScope, loadCloudSdk } from '../native-workspaces/runtime.js';
+import { getScope } from '../native-workspaces/runtime.js';
 
 export default function NativeWorkspace({ name }: { name: 'whiteboard' | 'pdf' }) {
   const { locale, setLocale } = useI18n();
@@ -16,7 +16,7 @@ export default function NativeWorkspace({ name }: { name: 'whiteboard' | 'pdf' }
     mount.current!.append(scope.host);
     let current=true;
     scope.started ||= (async()=>{
-      void loadCloudSdk();
+
       const module=name==='whiteboard' ? await import('../native-workspaces/whiteboard/main.js') : await import('../native-workspaces/pdf/main.js');
       await module.mountWorkspace();
     })();

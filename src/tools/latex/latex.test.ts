@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { documentTex, formulaOmml, mathmlWithPrefix } from './export';
 import { renderFormula } from './render';
-import { examples, normalizeLatex, sharedFormulaUrl } from './source';
+import { examples, normalizeLatex } from './source';
 
 describe('LaTeX formula editor', () => {
   it('renders the examples into standalone vector images and MathML', () => {
@@ -44,14 +44,9 @@ $$\frac{y}{2}$$
     expect(result).toContain(String.raw`\frac{y}{2}`);
   });
 
-  it('stores shared equations in fragments for both build entry points', () => {
+  it('removes display delimiters without altering the equation', () => {
     const latex = String.raw`\text{中文} \& x + \frac{1}{2}`;
-    const online = new URL(sharedFormulaUrl('https://example.com/devtoolbox/tools/latex-editor/?sub=pdf', latex));
-    expect(online.search).toBe('');
-    expect(new URLSearchParams(online.hash.slice(1)).get('formula')).toBe(latex);
-    const offline = new URL(sharedFormulaUrl('file:///tmp/DevToolbox.html#/tools/latex-editor', latex));
-    expect(offline.hash).toMatch(/^#\/tools\/latex-editor\?/);
-    expect(new URLSearchParams(offline.hash.split('?')[1]).get('formula')).toBe(latex);
+
     expect(normalizeLatex(`$$ ${latex} $$`)).toBe(latex);
   });
 });

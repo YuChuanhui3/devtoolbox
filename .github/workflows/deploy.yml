@@ -16,6 +16,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  regression:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [test:native:pdf, test:native:whiteboard, check:offline]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - if: matrix.check == 'test:native:pdf'
+        run: npm run prepare:native
+      - if: matrix.check == 'check:offline'
+        run: npx playwright install --with-deps chromium
+      - run: npm run ${{ matrix.check }}
+
   quality:
     runs-on: ubuntu-latest
     steps:
@@ -25,8 +44,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
       - run: npm run test:run
+      - run: npm run check:text-budget
       - name: Check GitHub About counts
         if: github.event_name != 'pull_request'
         env:
@@ -35,27 +54,20 @@ jobs:
           REPO_ABOUT="$(gh repo view "$GITHUB_REPOSITORY" --json description --jq .description)"
           export REPO_ABOUT
           node_modules/.bin/vite-node scripts/check-about.ts
-      - run: npm run build
-
-  build:
-    if: github.event_name != 'pull_request'
-    needs: quality
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build:ghpages
-      - uses: actions/upload-pages-artifact@v3
+      # Both build scripts run tsc -b before bundling.
+      - if: github.event_name == 'pull_request'
+        run: npm run build
+      - if: github.event_name != 'pull_request'
+        run: npm run build:ghpages
+      - run: npm run check:bundle
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
   deploy:
     if: github.event_name != 'pull_request'
-    needs: build
+    needs: [quality, regression]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

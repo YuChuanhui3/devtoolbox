@@ -110,7 +110,8 @@ function DiffRow({ row, firstInBlock, units, active }: {
   );
 }
 
-export function DiffViewer({ result, granularity, ignoreWhitespace = false, stale, onSync, canSync }: {
+export function DiffViewer({ computedUnits, result, granularity, ignoreWhitespace = false, stale, onSync, canSync }: {
+  computedUnits?: DiffUnit[];
   result: Result;
   granularity: DiffGranularity;
   ignoreWhitespace?: boolean;
@@ -122,9 +123,9 @@ export function DiffViewer({ result, granularity, ignoreWhitespace = false, stal
   const [view, setView] = useState<View>('context');
   const [selection, setSelection] = useState({ granularity, index: 0 });
   const viewport = useRef<HTMLDivElement>(null);
-  const ranges = useMemo(() => visibleRanges(result, view), [result, view]);
+  const allRanges = useMemo(() => visibleRanges(result, view), [result, view]);
   const { units, unitsByRow } = useMemo(() => {
-    const units = getDiffUnits(result, granularity, ignoreWhitespace);
+    const units = computedUnits ?? getDiffUnits(result, granularity, ignoreWhitespace);
     const unitsByRow = new Map<number, DiffUnit[]>();
     for (const unit of units) {
       const rowUnits = unitsByRow.get(unit.row);
@@ -132,9 +133,24 @@ export function DiffViewer({ result, granularity, ignoreWhitespace = false, stal
       else unitsByRow.set(unit.row, [unit]);
     }
     return { units, unitsByRow };
-  }, [result, granularity, ignoreWhitespace]);
+  }, [result, granularity, ignoreWhitespace, computedUnits]);
   const activeIndex = Math.min(selection.granularity === granularity ? selection.index : 0, units.length - 1);
   const active = units[activeIndex];
+  // Page the visible rows, keeping difference navigation independent of the view.
+  const pageSize = 500;
+  const visible = useMemo(() => {
+    const indices: number[] = [];
+    for (const { start, end } of allRanges) {
+      for (let i = start; i < end; i++) indices.push(i);
+    }
+    return indices;
+  }, [allRanges]);
+  const [manual, setManual] = useState<{ page: number; rows: number[]; focus?: DiffUnit }>();
+  const pages = Math.ceil(visible.length / pageSize);
+  const page = manual?.rows === visible && manual.focus === active
+    ? manual.page : Math.floor(Math.max(0, visible.indexOf(active?.row ?? 0)) / pageSize);
+  const first = page * pageSize;
+  const indices = visible.slice(first, first + pageSize);
   const unitLabel = active && t({
     zh: { line: '整行', word: '词', char: '字符', ending: '换行符' }[active.kind],
     en: { line: 'Line', word: 'Word', char: 'Character', ending: 'Line ending' }[active.kind],
@@ -153,7 +169,7 @@ export function DiffViewer({ result, granularity, ignoreWhitespace = false, stal
     if (targetBounds.top < viewportBounds.top || targetBounds.bottom > viewportBounds.bottom) {
       node.scrollTop += targetBounds.top - viewportBounds.top;
     }
-  }, [view, active]);
+  }, [view, active, page]);
 
   const gap = (count: number) => (
     <div className="border-y border-line bg-surface-2 px-3 py-1 text-center font-sans text-[11px] text-ink-3">
@@ -208,24 +224,36 @@ export function DiffViewer({ result, granularity, ignoreWhitespace = false, stal
         <div className="px-3 py-2">{t({ zh: '原始文本', en: 'Original text' })}</div>
         <div className="px-3 py-2">{t({ zh: '修改后文本', en: 'Modified text' })}</div>
       </div>
+      {pages > 1 && (
+        <div className="flex items-center justify-center gap-3 py-2 text-xs">
+          <Button size="sm" variant="ghost" disabled={!page}
+            onClick={() => setManual({ page: page - 1, rows: visible, focus: active })}>
+            {t({ zh: '上一页', en: 'Previous page' })}
+          </Button>
+          {page + 1} / {pages}
+          <Button size="sm" variant="ghost" disabled={page + 1 >= pages}
+            onClick={() => setManual({ page: page + 1, rows: visible, focus: active })}>
+            {t({ zh: '下一页', en: 'Next page' })}
+          </Button>
+        </div>
+      )}
       <div ref={viewport} tabIndex={0} role="region" aria-label={t({ zh: '对齐的文本差异', en: 'Aligned text differences' })}
         aria-busy={stale}
         className="code-scroll relative max-h-[55vh] min-h-20 overflow-auto font-mono text-[11px] leading-6 text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:text-xs">
-        {ranges.map(({ start, end }, rangeIndex) => {
-          const skipped = start - (ranges[rangeIndex - 1]?.end ?? 0);
+        {indices.map((index, offset) => {
+          const skipped = index - (visible[first + offset - 1] ?? -1) - 1;
+          const row = result.rows[index];
           return (
-            <div key={start}>
+            <div key={index}>
               {skipped > 0 && gap(skipped)}
-              {result.rows.slice(start, end).map((row, offset) => {
-                const index = start + offset;
-                return <DiffRow key={index} row={row} units={unitsByRow.get(index) ?? []}
-                  firstInBlock={index > 0 && row.block !== undefined && result.blocks[row.block].row === index}
-                  active={active?.row === index ? active : undefined} />;
-              })}
+              <DiffRow row={row} units={unitsByRow.get(index) ?? []}
+                firstInBlock={index > 0 && row.block !== undefined && result.blocks[row.block].row === index}
+                active={active?.row === index ? active : undefined} />
             </div>
           );
         })}
-        {ranges[ranges.length - 1].end < result.rows.length && gap(result.rows.length - ranges[ranges.length - 1].end)}
+        {page === pages - 1 && visible.at(-1)! < result.rows.length - 1 &&
+          gap(result.rows.length - visible.at(-1)! - 1)}
       </div>
     </div>
   );

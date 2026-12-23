@@ -38,19 +38,21 @@ export function QrTransferPanel({ active, session, initialDirection }: QrTransfe
         />
         <p className="text-xs text-ink-3">
           {direction === 'send'
-            ? t({ zh: '文本/文件 → 二维码帧序列', en: 'Text/file → QR frame sequence' })
+            ? t({ zh: '短文本可直扫，文件需用本页接收', en: 'Scan short text directly. Receive files here.' })
             : t({ zh: '连续扫码 → 自动还原原文/文件', en: 'Scan continuously → restore the original text/file' })}
         </p>
       </div>
 
-      <ToolAlert
-        tone="info"
-        title={{ zh: '二维码里的 DQX1 是传输协议，不是最终内容', en: 'DQX1 in the QR is the transport protocol, not the final content' }}
-        hint={{
-          zh: '每帧包含会话号、帧序号、压缩数据和 CRC 校验。接收端集齐后会自动重组、校验并解压，直接显示原始文本；无需手动解码 DQX1。',
-          en: 'Each frame carries a session id, frame number, compressed data and CRC. Once complete, the receiver reassembles, verifies and inflates it automatically, then shows the original text — no manual DQX1 decoding needed.',
-        }}
-      />
+      {direction === 'receive' && (
+        <ToolAlert
+          tone="info"
+          title={{ zh: '二维码里的 DQX1 是传输协议，不是最终内容', en: 'DQX1 in the QR is the transport protocol, not the final content' }}
+          hint={{
+            zh: '每帧包含会话号、帧序号、压缩数据和 CRC 校验。接收端集齐后会自动重组、校验并解压，直接显示原始文本；无需手动解码 DQX1。',
+            en: 'Each frame carries a session id, frame number, compressed data and CRC. Once complete, the receiver reassembles, verifies and inflates it automatically, then shows the original text — no manual DQX1 decoding needed.',
+          }}
+        />
+      )}
 
       <div hidden={direction !== 'send'}>
         <SendPanel active={active && direction === 'send'} />

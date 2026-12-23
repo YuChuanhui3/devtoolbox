@@ -27,7 +27,7 @@ import {
   getAnalyticsSummary,
   type AnalyticsSummary,
 } from '@/lib/analytics';
-import { APP_BUILD_TIME, APP_VERSION } from '@/lib/appInfo';
+import { APP_BUILD_TIME, APP_VERSION, REPO_URL } from '@/lib/appInfo';
 
 interface SettingsDialogProps {
   open: boolean;
@@ -329,13 +329,7 @@ export function SettingsDialog({ open, onClose, onShowShortcuts }: SettingsDialo
                 </p>
               </div>
               <div className="flex items-center gap-3 text-xs">
-                <Link
-                  to="/about"
-                  onClick={onClose}
-                  className="font-medium text-accent-strong hover:underline"
-                >
-                  {t({ zh: '关于', en: 'About' })}
-                </Link>
+
                 <Link
                   to="/privacy"
                   onClick={onClose}
@@ -348,6 +342,13 @@ export function SettingsDialog({ open, onClose, onShowShortcuts }: SettingsDialo
           </div>
         </section>
 
+        <section className="space-y-2 text-sm text-ink-2">
+          <h3 className="font-semibold text-ink">{t({ zh: '关于 DevToolbox', en: 'About DevToolbox' })}</h3>
+          <p>{t({ zh: '开源开发者工具箱，基于 React 和 TypeScript 构建。常用转换在浏览器本地完成。', en: 'An open-source toolkit built with React and TypeScript. Common conversions run in your browser.' })}</p>
+          <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="text-accent-strong hover:underline">
+            {t({ zh: '查看源码与反馈问题', en: 'Source code and feedback' })}
+          </a>
+        </section>
         <div className="flex justify-end">
           <Button onClick={onClose}>{t({ zh: '完成', en: 'Done' })}</Button>
         </div>

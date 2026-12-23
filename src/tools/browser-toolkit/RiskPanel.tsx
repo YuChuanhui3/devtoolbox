@@ -1,3 +1,5 @@
+import { Input } from '@/components/ui/Input';
+import { compareRtc } from '@/lib/rtc-risk';
 import { useEffect, useState } from 'react';
 import { ChevronRight, Download, RotateCw } from 'lucide-react';
 import { Panel } from '@/components/ui/Panel';
@@ -75,6 +77,8 @@ export default function RiskPanel({ active }: { active: boolean }) {
   const tr = (zh: string, en: string) => t({ zh, en });
   const [report, setReport] = useState(collectEnvironment);
   const [rtc, setRtc] = useState<string[] | null>();
+  const [egress, setEgress] = useState('');
+  const comparison = compareRtc(rtc ?? [], egress);
   const [dns, setDns] = useState<string>();
   const [request, setRequest] = useState(false);
   useEffect(() => {
@@ -113,7 +117,7 @@ export default function RiskPanel({ active }: { active: boolean }) {
   const [zh, en, tone, color] = levels[report.level];
   const missing = tr('不可用', 'Unavailable');
   const pending = tr('检测中…', 'Checking…');
-  const json = JSON.stringify({ ...report, webRTC: rtc, dns }, null, 2);
+  const json = JSON.stringify({ ...report, webRTC: rtc, rtcComparison: { egress, ...comparison }, dns }, null, 2);
   return (
     <div className="space-y-4">
       <Panel bodyClassName="flex flex-wrap items-center gap-5">
@@ -221,10 +225,21 @@ export default function RiskPanel({ active }: { active: boolean }) {
           </p>
           <p className="text-xs text-ink-3">
             {tr(
-              '只读取本地候选地址。mDNS 表示地址被隐藏，未查询公网出口，无法判断泄露。',
-              'Local candidates only. mDNS masks addresses. Without an egress IP comparison, leaks cannot be determined.',
+              '只读取本地候选地址。mDNS 表示地址被隐藏。可从 IP 工具箱复制出口 IP，在下方进行同协议地址比较；这里不发起额外请求。',
+              'Local candidates only; mDNS masks addresses. Paste your egress IP from the IP toolkit to compare the same IP family. No extra requests are made here.',
             )}
           </p>
+          <label className="mt-3 block space-y-1">
+            <span>{tr('已知出口 IP（可选）', 'Known egress IP (optional)')}</span>
+            <Input value={egress} onChange={(e) => setEgress(e.target.value)} placeholder="IPv4 / IPv6" />
+          </label>
+          {egress.trim() && <p role="status" className={comparison.state === 'mismatch' ? 'text-danger' : 'text-ink-2'}>
+            {comparison.state === 'mismatch'
+              ? tr('疑似地址泄露：发现与出口不同的公网候选地址。多网卡也可能导致差异。', 'Possible address leak: a public candidate differs from the egress IP. Multiple interfaces can also cause this.') + ' ' + comparison.exposed.join(', ')
+              : comparison.state === 'match'
+                ? tr('已观察到的同协议公网地址与出口一致。', 'Observed public addresses in the same IP family match the egress.')
+                : tr('证据不足：没有同协议公网候选地址，或输入不是有效 IP。', 'Inconclusive: no public candidate in the same IP family, or an invalid input IP.')}
+          </p>}
         </div>
         <div>
           <strong>{tr('自动化相关特征', 'Automation indicators')}</strong>

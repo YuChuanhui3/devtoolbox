@@ -1,3 +1,4 @@
+import { useReceiveText } from '@/components/tool/SendToTool';
 import { lazy, Suspense, useState } from 'react';
 import {
   CaseUpper,
@@ -85,8 +86,11 @@ export default function TextToolkitTool() {
 
   const sharedProps = { value: inputState, onValueChange: setInput };
 
+  const receipt = useReceiveText('text-toolkit', inputState, diffRightState, setInput, setDiffRight);
+
   return (
     <div className="space-y-4">
+      {receipt}
       <ToolkitTabs<TextMode>
         value={mode}
         onChange={setMode}
@@ -161,7 +165,7 @@ export default function TextToolkitTool() {
         <MultiLinePanel {...sharedProps} active={mode === 'multiline'} />
       </LazyPanel>
       <LazyPanel active={mode === 'diff'}>
-        <DiffPanel
+        <DiffPanel active={mode === 'diff'}
           value={inputState}
           onValueChange={setInput}
           right={diffRightState}

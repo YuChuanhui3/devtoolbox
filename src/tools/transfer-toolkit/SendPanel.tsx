@@ -1,14 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import {
-  ChevronLeft,
-  ChevronRight,
-  FileText,
-  Maximize2,
-  Pause,
-  Play,
-  RotateCcw,
-  Upload,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileText, Maximize2, Pause, Play, RotateCcw, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Panel } from '@/components/ui/Panel';
 import { Segmented } from '@/components/ui/Segmented';
@@ -39,15 +30,7 @@ import {
   type QrEcc,
   type QrMatrix,
 } from '@/lib/qr';
-import {
-  DQX_LIMITS,
-  gzipBytes,
-  makeSessionId,
-  sniffPayloadKind,
-  splitFrames,
-  tuneFrameBytes,
-  type PayloadKind,
-} from '@/lib/qr-transfer';
+import { DQX_LIMITS, gzipBytes, makeSessionId, sniffPayloadKind, splitFrames, tuneFrameBytes, type PayloadKind } from '@/lib/qr-transfer';
 import { compressImage, loadImage, mimeToExtension, replaceExtension } from '@/lib/image';
 
 type SourceKind = 'text' | 'file';
@@ -165,12 +148,7 @@ function QrStage({ matrix, stageWidth, label, className }: { matrix: QrMatrix; s
   }, [source]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      className={className}
-      style={{ width: cssSize, maxWidth: '100%', aspectRatio: '1 / 1' }}
-      aria-label={label}
-    />
+    <canvas ref={canvasRef} className={className} style={{ width: cssSize, maxWidth: '100%', aspectRatio: '1 / 1' }} aria-label={label} />
   );
 }
 
@@ -221,14 +199,23 @@ function FrameControls({
   const { t } = useI18n();
   return (
     <div className="flex flex-wrap items-center justify-center gap-1.5">
-      <Button variant="secondary" size="sm" onClick={() => onIndex((index - 1 + total) % total)} aria-label={t({ zh: '上一帧', en: 'Previous frame' })}>
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={() => onIndex((index - 1 + total) % total)}
+        aria-label={t({ zh: '上一帧', en: 'Previous frame' })}
+      >
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
       </Button>
       <Button
         variant={playing ? 'secondary' : 'primary'}
         size="sm"
         disabled={playBlocked}
-        title={playBlocked ? t({ zh: '帧数超过接收端上限，先按下方提示减帧', en: 'Frame count exceeds the receiver limit — cut frames first' }) : undefined}
+        title={
+          playBlocked
+            ? t({ zh: '帧数超过接收端上限，先按下方提示减帧', en: 'Frame count exceeds the receiver limit — cut frames first' })
+            : undefined
+        }
         onClick={() => onPlaying(!playing)}
       >
         {playing ? <Pause className="h-3.5 w-3.5" aria-hidden="true" /> : <Play className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -328,7 +315,17 @@ export function SendPanel({ active }: { active: boolean }) {
     // t 只在语言切换时变，届时重算一次文案与产物即可
   }, [file, recompressing, preset, t]);
 
-  const payloadSource = source === 'text' ? textBytes : (encoded?.bytes ?? file?.bytes ?? EMPTY_BYTES);
+  const [plain, setPlain] = useState(false);
+  const direct = source === 'text' && plain;
+  const directMatrix = useMemo(() => {
+    if (!direct || !text.trim() || textBytes.length > 7089) return null;
+    try {
+      return createQrMatrix(text, 'M');
+    } catch {
+      return null;
+    }
+  }, [direct, text, textBytes]);
+  const payloadSource = direct ? EMPTY_BYTES : source === 'text' ? textBytes : (encoded?.bytes ?? file?.bytes ?? EMPTY_BYTES);
 
   // —— 载荷：文本/文件 → 字节（可选 gzip；重压过的图片已是压缩格式，gzip 只白费一遍） ——
   useEffect(() => {
@@ -425,9 +422,7 @@ export function SendPanel({ active }: { active: boolean }) {
   // —— 单帧容量：用与真实帧等长的探针文本过 createQrMatrix，二分出最大载荷字节 ——
   const prepared = useMemo<Prepared | null>(() => {
     if (payload.bytes.length === 0) return null;
-    const metaProbe = fileName
-      ? `:${bytesToBase64(new TextEncoder().encode(JSON.stringify({ f: fileName, r: 999999999, g: 1 })))}`
-      : '';
+    const metaProbe = fileName ? `:${bytesToBase64(new TextEncoder().encode(JSON.stringify({ f: fileName, r: 999999999, g: 1 })))}` : '';
     const fits = (bytes: number, digits: number) => {
       if (bytes < 3) return false;
       const position = `${'0'.repeat(digits)}of${'0'.repeat(digits)}`;
@@ -496,24 +491,23 @@ export function SendPanel({ active }: { active: boolean }) {
       setPlaying(false);
       return undefined;
     }
-    const timer = window.setInterval(() => {
-      setIndex((current) => {
-        if (current + 1 < total) return current + 1;
-        if (loop) return 0;
-        setPlaying(false);
-        return current;
-      });
-    }, Math.max(125, 1000 / fps));
+    const timer = window.setInterval(
+      () => {
+        setIndex((current) => {
+          if (current + 1 < total) return current + 1;
+          if (loop) return 0;
+          setPlaying(false);
+          return current;
+        });
+      },
+      Math.max(125, 1000 / fps),
+    );
     return () => window.clearInterval(timer);
   }, [playing, active, total, fps, loop, overFrameCap]);
 
-  useHotkey(
-    { key: 'ArrowRight', metaOrCtrl: true, enabled: active && total > 0 },
-    () => setIndex((current) => (current + 1) % total),
-  );
-  useHotkey(
-    { key: 'ArrowLeft', metaOrCtrl: true, enabled: active && total > 0 },
-    () => setIndex((current) => (current - 1 + total) % total),
+  useHotkey({ key: 'ArrowRight', metaOrCtrl: true, enabled: active && total > 0 }, () => setIndex((current) => (current + 1) % total));
+  useHotkey({ key: 'ArrowLeft', metaOrCtrl: true, enabled: active && total > 0 }, () =>
+    setIndex((current) => (current - 1 + total) % total),
   );
 
   const currentMatrix = useMemo(() => {
@@ -575,7 +569,7 @@ export function SendPanel({ active }: { active: boolean }) {
   const downloadPayload = () => {
     if (payload.bytes.length === 0) return;
     const name = safeFilename(fileName ?? 'payload', 'payload') + (gzip && payload.bytes[0] === 0x1f ? '.gz' : '.bin');
-    downloadBlob(name, new Blob([(payload.bytes.slice().buffer as ArrayBuffer)], { type: 'application/octet-stream' }));
+    downloadBlob(name, new Blob([payload.bytes.slice().buffer as ArrayBuffer], { type: 'application/octet-stream' }));
   };
 
   return (
@@ -598,33 +592,41 @@ export function SendPanel({ active }: { active: boolean }) {
           bodyClassName="p-4"
         >
           {source === 'text' ? (
-            <div className="h-[300px]">
-              <InputPanel
-                label={t({ zh: '文本', en: 'Text' })}
-                value={text}
-                onChange={setText}
-                placeholder={t({
-                  zh: '粘贴要传输的 JSON、配置或任意文本…',
-                  en: 'Paste the JSON, config, or any text to transfer…',
+            <div className="space-y-3">
+              <Checkbox
+                checked={plain}
+                onChange={setPlain}
+                label={t({ zh: '微信等扫码直接读原文', en: 'Scan directly with WeChat or other readers' })}
+                description={t({
+                  zh: '适用于短文本和链接。文件或长文本请用本工具连续扫码接收。',
+                  en: 'For short text and links. Use continuous scanning here for files or long text.',
                 })}
-                minHeight={220}
-                footer={
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <StatsBar
-                      items={[
-                        { label: t({ zh: '字符', en: 'Chars' }), value: text.length },
-                        { label: t({ zh: '原始字节', en: 'Raw bytes' }), value: formatBytes(textBytes.length, 0) },
-                      ]}
-                    />
-                    <Checkbox
-                      checked={gzip}
-                      onChange={setGzip}
-                      label={t({ zh: 'Gzip 压缩', en: 'Gzip' })}
-                      className="text-xs"
-                    />
-                  </div>
-                }
               />
+              <div className="h-[300px]">
+                <InputPanel
+                  label={t({ zh: '文本', en: 'Text' })}
+                  value={text}
+                  onChange={setText}
+                  placeholder={t({
+                    zh: '粘贴要传输的 JSON、配置或任意文本…',
+                    en: 'Paste the JSON, config, or any text to transfer…',
+                  })}
+                  minHeight={220}
+                  footer={
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <StatsBar
+                        items={[
+                          { label: t({ zh: '字符', en: 'Chars' }), value: text.length },
+                          { label: t({ zh: '原始字节', en: 'Raw bytes' }), value: formatBytes(textBytes.length, 0) },
+                        ]}
+                      />
+                      {!direct && (
+                        <Checkbox checked={gzip} onChange={setGzip} label={t({ zh: 'Gzip 压缩', en: 'Gzip' })} className="text-xs" />
+                      )}
+                    </div>
+                  }
+                />
+              </div>
             </div>
           ) : (
             <div className="space-y-3">
@@ -649,11 +651,7 @@ export function SendPanel({ active }: { active: boolean }) {
                       checked={gzip && !encoded}
                       onChange={setGzip}
                       disabled={Boolean(encoded)}
-                      label={
-                        encoded
-                          ? t({ zh: '已重压，无需 Gzip', en: 'Re-encoded, no Gzip' })
-                          : t({ zh: 'Gzip 压缩', en: 'Gzip' })
-                      }
+                      label={encoded ? t({ zh: '已重压，无需 Gzip', en: 'Re-encoded, no Gzip' }) : t({ zh: 'Gzip 压缩', en: 'Gzip' })}
                       className="ml-auto text-xs"
                     />
                     <Button variant="ghost" size="sm" onClick={() => setFile(null)}>
@@ -704,281 +702,312 @@ export function SendPanel({ active }: { active: boolean }) {
               ) : null}
             </div>
           )}
-          {compressionHint ? <p className="text-[11px] leading-5 text-ink-3">{t(compressionHint)}</p> : null}
+          {!direct && compressionHint ? <p className="text-[11px] leading-5 text-ink-3">{t(compressionHint)}</p> : null}
         </Panel>
 
-        <Panel
-          title={t({ zh: '发码设置', en: 'Playback settings' })}
-          subtitle={t({ zh: '容量越大帧数越少，但对相机要求越高', en: 'Larger frames mean fewer scans but demand a better camera' })}
-          bodyClassName="p-4"
-        >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="text-xs text-ink-3">{t({ zh: '单帧容量', en: 'Frame capacity' })}</label>
-              <Segmented<Capacity>
-                size="sm"
-                className="mt-1.5"
-                value={capacity}
-                onChange={setCapacity}
-                ariaLabel={t({ zh: '单帧容量', en: 'Frame capacity' })}
-                options={[
-                  { value: 'safe', label: t({ zh: '稳妥', en: 'Safe' }) },
-                  { value: 'standard', label: t({ zh: '标准', en: 'Standard' }) },
-                  { value: 'max', label: t({ zh: '极限', en: 'Max' }) },
-                ]}
-              />
-              <p className="mt-1 text-[11px] leading-5 text-ink-3">
-                {capacity === 'max'
-                  ? t({
-                      zh: `每模块需 ≥${minModulePx}px：行内窄屏会自动切出更疏的帧，点「放映」才吃得到极限吞吐`,
-                      en: `Needs ≥${minModulePx}px per module: a narrow panel splits sparser frames on its own — hit Present to actually reach Max throughput`,
-                    })
-                  : capacity === 'safe'
-                    ? t({ zh: `每模块 ≥${minModulePx}px：隔一两米也能扫，代价是帧数最多`, en: `≥${minModulePx}px per module: scannable from a meter or two, at the cost of the most frames` })
-                    : t({ zh: `每模块 ≥${minModulePx}px：对着屏幕扫的日常平衡档`, en: `≥${minModulePx}px per module: the everyday balance for scanning a screen` })}
-              </p>
-            </div>
-            <div>
-              <label htmlFor="dqx-ecc" className="text-xs text-ink-3">
-                {t({ zh: '容错级别', en: 'Error correction' })}
-              </label>
-              <Select
-                id="dqx-ecc"
-                value={ecc}
-                onChange={(event) => setEcc(event.target.value as QrEcc)}
-                wrapperClassName="mt-1.5 w-full"
-              >
-                {(['L', 'M', 'Q', 'H'] as const).map((level) => (
-                  <option key={level} value={level}>
-                    {level}
-                  </option>
-                ))}
-              </Select>
-              <p className="mt-1 text-[11px] leading-5 text-ink-3">
-                {t({ zh: 'L 容量最大；屏幕干净时推荐 L/M', en: 'L carries the most data; prefer L/M on a clean screen' })}
-              </p>
-            </div>
-            <div>
-              <label htmlFor="dqx-fps" className="text-xs text-ink-3">
-                {t({ zh: '播放速度', en: 'Playback speed' })}
-              </label>
-              <div className="mt-1.5 flex items-center gap-2">
-                <input
-                  id="dqx-fps"
-                  type="range"
-                  min={0.5}
-                  max={8}
-                  step={0.5}
-                  value={fps}
-                  onChange={(event) => setFps(Number(event.target.value))}
-                  className="w-full accent-[var(--accent)]"
-                />
-                <span className="w-16 shrink-0 text-right font-mono text-xs text-ink-2">{fps} fps</span>
-              </div>
-            </div>
-            <div className="flex items-end gap-4 pb-1">
-              <Checkbox checked={loop} onChange={setLoop} label={t({ zh: '循环播放', en: 'Loop' })} className="text-xs" />
-            </div>
-          </div>
-          <p className="mt-3 border-t border-dashed border-line pt-2.5 text-[11px] leading-5 text-ink-3">
-            {t({
-              zh: '每帧装多少字节由码实际显示的那一步宽度自动决定：屏幕越小切得越细。要少扫几帧就点「放映」，把码放大到接近全屏（会重开一个新会话）。',
-              en: 'Bytes per frame follow the width the code is actually shown at — a smaller stage splits finer. Hit Present to grow the code to near-full-screen and send fewer frames (this starts a new session).',
-            })}
-          </p>
-        </Panel>
-
-        {payload.error ? <ToolAlert tone="warning" title={payload.error} /> : null}
-        {!prepared && payload.bytes.length > 0 ? (
-          <ToolAlert
-            tone="error"
-            title={t({ zh: '这一步太窄，装不下任何一帧', en: 'This stage is too narrow to fit even one frame' })}
-            hint={t({
-              zh: `舞台只有 ${Math.round(stageWidth)}px，而每模块 ≥${minModulePx}px 的要求把帧文本挤没了：把容量档降到「标准/极限」、容错降到 L，或点「放映」换个更宽的舞台。`,
-              en: `The stage is only ${Math.round(stageWidth)}px, so the ≥${minModulePx}px-per-module rule leaves no room for payload: drop to the Standard/Max tier, use L error correction, or press Present for a wider stage.`,
-            })}
-          />
-        ) : null}
-        {prepared && overFrameCap ? (
-          <ToolAlert
-            tone="error"
-            title={t({
-              zh: `帧数 ${total} 超过接收端上限 ${DQX_LIMITS.maxTotalFrames}，这些码一帧都不会被收下`,
-              en: `${total} frames exceed the receiver's limit of ${DQX_LIMITS.maxTotalFrames} — not one frame would be accepted`,
-            })}
-            hint={t({
-              zh: `每帧 ${formatBytes(prepared.frameBytes, 0)}，一轮最多载 ${formatBytes(prepared.frameBytes * DQX_LIMITS.maxTotalFrames, 0)}。按效果排序：①图片用上面「图片重压」换小；②点「放映」，舞台涨到约 ${Math.round(presentStage)}px，本档每帧可吃满 ${CAPACITY_BOUNDS[capacity][1]}B；③容量档换「极限」（上限 ${CAPACITY_BOUNDS.max[1]}B/帧）；④仍不够就拆成几次会话，或直接「下载载荷」用 U 盘带走。`,
-              en: `At ${formatBytes(prepared.frameBytes, 0)} per frame one pass carries at most ${formatBytes(prepared.frameBytes * DQX_LIMITS.maxTotalFrames, 0)}. In order of impact: 1) re-encode the image above; 2) press Present — the stage grows to about ${Math.round(presentStage)}px and this tier fills up to ${CAPACITY_BOUNDS[capacity][1]}B per frame; 3) switch to the Max tier (${CAPACITY_BOUNDS.max[1]}B/frame); 4) split into several sessions, or take Download payload and carry it on a USB stick.`,
-            })}
-          />
-        ) : null}
-      </div>
-
-      <Panel
-        title={t({ zh: '二维码播放', en: 'QR playback' })}
-        subtitle={
-          prepared
-            ? t({ zh: `会话 ${sid} · 第 ${index + 1}/${total} 帧`, en: `Session ${sid} · frame ${index + 1}/${total}` })
-            : t({ zh: '准备好内容后自动生成帧序列', en: 'Frames appear once content is ready' })
-        }
-        bodyClassName="p-4"
-        footer={
-          prepared ? (
-            <StatsBar
-              items={[
-                { label: t({ zh: '帧数', en: 'Frames' }), value: total },
-                { label: t({ zh: '每帧字节', en: 'B/frame' }), value: formatBytes(prepared.frameBytes, 0) },
-                { label: t({ zh: '载荷', en: 'Payload' }), value: formatBytes(payload.bytes.length, 0) },
-                { label: t({ zh: '版本', en: 'Version' }), value: prepared.version ? `V${prepared.version}` : '-' },
-                { label: t({ zh: '模块', en: 'Module' }), value: scan ? `${scan.modulePx.toFixed(2)}px` : '-' },
-                {
-                  label: t({ zh: '预计耗时', en: 'Est. time' }),
-                  // 越界的话一轮根本扫不完，估时就没有意义，只标「拦住」
-                  value: overFrameCap
-                    ? t({ zh: '已被上限拦住', en: 'blocked by cap' })
-                    : estimatedSeconds >= 60
+        {!direct && (
+          <>
+            <Panel
+              title={t({ zh: '发码设置', en: 'Playback settings' })}
+              subtitle={t({ zh: '容量越大帧数越少，但对相机要求越高', en: 'Larger frames mean fewer scans but demand a better camera' })}
+              bodyClassName="p-4"
+            >
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="text-xs text-ink-3">{t({ zh: '单帧容量', en: 'Frame capacity' })}</label>
+                  <Segmented<Capacity>
+                    size="sm"
+                    className="mt-1.5"
+                    value={capacity}
+                    onChange={setCapacity}
+                    ariaLabel={t({ zh: '单帧容量', en: 'Frame capacity' })}
+                    options={[
+                      { value: 'safe', label: t({ zh: '稳妥', en: 'Safe' }) },
+                      { value: 'standard', label: t({ zh: '标准', en: 'Standard' }) },
+                      { value: 'max', label: t({ zh: '极限', en: 'Max' }) },
+                    ]}
+                  />
+                  <p className="mt-1 text-[11px] leading-5 text-ink-3">
+                    {capacity === 'max'
                       ? t({
-                          zh: `${Math.floor(estimatedSeconds / 60)} 分 ${Math.round(estimatedSeconds % 60)} 秒`,
-                          en: `${Math.floor(estimatedSeconds / 60)}m ${Math.round(estimatedSeconds % 60)}s`,
+                          zh: `每模块需 ≥${minModulePx}px：行内窄屏会自动切出更疏的帧，点「放映」才吃得到极限吞吐`,
+                          en: `Needs ≥${minModulePx}px per module: a narrow panel splits sparser frames on its own — hit Present to actually reach Max throughput`,
                         })
-                      : t({
-                          zh: `${estimatedSeconds.toFixed(1)} 秒`,
-                          en: `${estimatedSeconds.toFixed(1)}s`,
-                        }),
-                },
-              ]}
-            />
-          ) : undefined
-        }
-      >
-        {prepared ? (
-          <div className="space-y-3">
-            {currentMatrix ? (
-              <div className="flex justify-center rounded-xl border border-line bg-white p-2">
-                <QrStage
-                  matrix={currentMatrix}
-                  stageWidth={inlineStage}
-                  className="block rounded-lg"
-                  label={t({ zh: '当前二维码帧', en: 'Current QR frame' })}
-                />
+                      : capacity === 'safe'
+                        ? t({
+                            zh: `每模块 ≥${minModulePx}px：隔一两米也能扫，代价是帧数最多`,
+                            en: `≥${minModulePx}px per module: scannable from a meter or two, at the cost of the most frames`,
+                          })
+                        : t({
+                            zh: `每模块 ≥${minModulePx}px：对着屏幕扫的日常平衡档`,
+                            en: `≥${minModulePx}px per module: the everyday balance for scanning a screen`,
+                          })}
+                  </p>
+                </div>
+                <div>
+                  <label htmlFor="dqx-ecc" className="text-xs text-ink-3">
+                    {t({ zh: '容错级别', en: 'Error correction' })}
+                  </label>
+                  <Select
+                    id="dqx-ecc"
+                    value={ecc}
+                    onChange={(event) => setEcc(event.target.value as QrEcc)}
+                    wrapperClassName="mt-1.5 w-full"
+                  >
+                    {(['L', 'M', 'Q', 'H'] as const).map((level) => (
+                      <option key={level} value={level}>
+                        {level}
+                      </option>
+                    ))}
+                  </Select>
+                  <p className="mt-1 text-[11px] leading-5 text-ink-3">
+                    {t({ zh: 'L 容量最大；屏幕干净时推荐 L/M', en: 'L carries the most data; prefer L/M on a clean screen' })}
+                  </p>
+                </div>
+                <div>
+                  <label htmlFor="dqx-fps" className="text-xs text-ink-3">
+                    {t({ zh: '播放速度', en: 'Playback speed' })}
+                  </label>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <input
+                      id="dqx-fps"
+                      type="range"
+                      min={0.5}
+                      max={8}
+                      step={0.5}
+                      value={fps}
+                      onChange={(event) => setFps(Number(event.target.value))}
+                      className="w-full accent-[var(--accent)]"
+                    />
+                    <span className="w-16 shrink-0 text-right font-mono text-xs text-ink-2">{fps} fps</span>
+                  </div>
+                </div>
+                <div className="flex items-end gap-4 pb-1">
+                  <Checkbox checked={loop} onChange={setLoop} label={t({ zh: '循环播放', en: 'Loop' })} className="text-xs" />
+                </div>
               </div>
-            ) : null}
-            {scan && !scan.ok ? (
+              <p className="mt-3 border-t border-dashed border-line pt-2.5 text-[11px] leading-5 text-ink-3">
+                {t({
+                  zh: '每帧装多少字节由码实际显示的那一步宽度自动决定：屏幕越小切得越细。要少扫几帧就点「放映」，把码放大到接近全屏（会重开一个新会话）。',
+                  en: 'Bytes per frame follow the width the code is actually shown at — a smaller stage splits finer. Hit Present to grow the code to near-full-screen and send fewer frames (this starts a new session).',
+                })}
+              </p>
+            </Panel>
+
+            {payload.error ? <ToolAlert tone="warning" title={payload.error} /> : null}
+            {!prepared && payload.bytes.length > 0 ? (
               <ToolAlert
-                tone="warning"
+                tone="error"
+                title={t({ zh: '这一步太窄，装不下任何一帧', en: 'This stage is too narrow to fit even one frame' })}
+                hint={t({
+                  zh: `舞台只有 ${Math.round(stageWidth)}px，而每模块 ≥${minModulePx}px 的要求把帧文本挤没了：把容量档降到「标准/极限」、容错降到 L，或点「放映」换个更宽的舞台。`,
+                  en: `The stage is only ${Math.round(stageWidth)}px, so the ≥${minModulePx}px-per-module rule leaves no room for payload: drop to the Standard/Max tier, use L error correction, or press Present for a wider stage.`,
+                })}
+              />
+            ) : null}
+            {prepared && overFrameCap ? (
+              <ToolAlert
+                tone="error"
                 title={t({
-                  zh: `每模块只有 ${scan.modulePx.toFixed(2)}px，手机很难扫出来`,
-                  en: `Only ${scan.modulePx.toFixed(2)}px per module — a phone can barely resolve it`,
+                  zh: `帧数 ${total} 超过接收端上限 ${DQX_LIMITS.maxTotalFrames}，这些码一帧都不会被收下`,
+                  en: `${total} frames exceed the receiver's limit of ${DQX_LIMITS.maxTotalFrames} — not one frame would be accepted`,
                 })}
                 hint={t({
-                  zh: `当前档位要求每模块 ≥${minModulePx}px：点「放映」把码放大，或降低容量档/容错级别重切帧。`,
-                  en: `This tier wants ≥${minModulePx}px per module: press Present to enlarge the code, or lower the capacity tier / error correction to re-split the frames.`,
+                  zh: `每帧 ${formatBytes(prepared.frameBytes, 0)}，一轮最多载 ${formatBytes(prepared.frameBytes * DQX_LIMITS.maxTotalFrames, 0)}。按效果排序：①图片用上面「图片重压」换小；②点「放映」，舞台涨到约 ${Math.round(presentStage)}px，本档每帧可吃满 ${CAPACITY_BOUNDS[capacity][1]}B；③容量档换「极限」（上限 ${CAPACITY_BOUNDS.max[1]}B/帧）；④仍不够就拆成几次会话，或直接「下载载荷」用 U 盘带走。`,
+                  en: `At ${formatBytes(prepared.frameBytes, 0)} per frame one pass carries at most ${formatBytes(prepared.frameBytes * DQX_LIMITS.maxTotalFrames, 0)}. In order of impact: 1) re-encode the image above; 2) press Present — the stage grows to about ${Math.round(presentStage)}px and this tier fills up to ${CAPACITY_BOUNDS[capacity][1]}B per frame; 3) switch to the Max tier (${CAPACITY_BOUNDS.max[1]}B/frame); 4) split into several sessions, or take Download payload and carry it on a USB stick.`,
                 })}
               />
             ) : null}
-            <FrameControls
-              index={index}
-              total={total}
-              playing={playing}
-              onIndex={setIndex}
-              onPlaying={setPlaying}
-              playBlocked={overFrameCap}
-              extra={
-                <>
-                  <Button variant="secondary" size="sm" onClick={() => setPresenting(true)}>
-                    <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t({ zh: '放映', en: 'Present' })}
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={startOver}>
-                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t({ zh: '新会话', en: 'New session' })}
-                  </Button>
-                </>
-              }
-            />
-            <p className="text-center text-[11px] text-ink-3">
-              {t({ zh: '⌘/Ctrl + ←/→ 也可逐帧步进；对端摄像头对准屏幕上最大的那张码即可自动收集', en: '⌘/Ctrl + ←/→ also steps frames; point the peer camera at the largest copy of the code' })}
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-1.5 border-t border-line pt-3">
-              <CopyButton text={manifest} label={t({ zh: '复制帧清单', en: 'Copy frames' })} />
-              <DownloadButton
-                filename={`dqx-${sid}-frames.txt`}
-                content={manifest}
-                label={t({ zh: '帧清单 .txt', en: 'Frame list' })}
-              />
-              <Button variant="secondary" size="sm" onClick={() => void exportPngs()} disabled={pngBusy}>
-                {pngBusy ? t({ zh: '导出 PNG…', en: 'Exporting PNGs…' }) : t({ zh: '下载全部帧 PNG', en: 'Download all PNGs' })}
-              </Button>
-              <Button variant="ghost" size="sm" onClick={downloadPayload}>
-                {t({ zh: '下载载荷 .bin', en: 'Download payload' })}
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center gap-2 px-6 text-center" style={{ minHeight: 320 }}>
-            <Play className="h-8 w-8 text-ink-3" aria-hidden="true" />
-            <p className="text-sm font-medium text-ink">{t({ zh: '等待内容', en: 'Waiting for content' })}</p>
-            <p className="max-w-sm text-xs leading-5 text-ink-3">
-              {t({
-                zh: '粘贴文本或选择文件后，这里会显示第一帧二维码；点「播放」开始逐帧发送。',
-                en: 'Paste text or pick a file and the first frame appears here; hit Play to start sending.',
-              })}
-            </p>
-          </div>
+          </>
         )}
-      </Panel>
-
-      <Modal
-        open={presenting}
-        onClose={() => setPresenting(false)}
-        title={t({ zh: `放映中 · 第 ${index + 1}/${total} 帧`, en: `Presenting · frame ${index + 1}/${total}` })}
-        description={
-          scan
-            ? t({
-                zh: `会话 ${sid} · 舞台 ${Math.round(stageWidth)}px · 每模块 ${scan.modulePx.toFixed(2)}px`,
-                en: `Session ${sid} · ${Math.round(stageWidth)}px stage · ${scan.modulePx.toFixed(2)}px per module`,
+      </div>
+      {direct ? (
+        <Panel title={t({ zh: '普通二维码', en: 'Standard QR code' })} bodyClassName="p-4">
+          <div className="flex min-h-64 items-center justify-center text-center text-sm text-ink-2" aria-live="polite">
+            {directMatrix ? (
+              <QrStage matrix={directMatrix} stageWidth={INLINE_STAGE_PX} label={t({ zh: '原文二维码', en: 'Plain text QR code' })} />
+            ) : text ? (
+              t({
+                zh: '内容无法放入单张二维码，请缩短文本或取消直扫，改用分帧传输。',
+                en: 'Shorten the text or disable direct scanning to send multiple frames.',
               })
-            : t({ zh: `会话 ${sid}`, en: `Session ${sid}` })
-        }
-        maxWidth="min(90vw,90vh)"
-        bodyClassName="p-3"
-      >
-        {currentMatrix ? (
-          <div className="space-y-3">
-            <div className="flex justify-center rounded-xl bg-white p-2">
-              <QrStage
-                matrix={currentMatrix}
-                stageWidth={stageWidth}
-                className="block rounded-lg"
-                label={t({ zh: '放映中的二维码帧', en: 'Presented QR frame' })}
-              />
-            </div>
-            <FrameControls
-              index={index}
-              total={total}
-              playing={playing}
-              onIndex={setIndex}
-              onPlaying={setPlaying}
-              playBlocked={overFrameCap}
-              extra={
-                <Button variant="ghost" size="sm" onClick={() => setPresenting(false)}>
-                  {t({ zh: '退出放映', en: 'Exit presentation' })}
-                </Button>
-              }
-            />
-            <p className="text-center text-[11px] leading-5 text-ink-3">
-              {t({
-                zh: 'Esc 退出放映，⌘/Ctrl + ←/→ 逐帧步进。舞台变宽后每帧装得更多，帧序列会重切并开一个新会话，接收端会跟着收新帧。',
-                en: 'Esc exits, ⌘/Ctrl + ←/→ steps. A wider stage carries more per frame, so frames are re-split under a new session and the peer starts collecting the new ones.',
-              })}
-            </p>
+            ) : (
+              t({ zh: '输入文本或链接后自动生成', en: 'Enter text or a link to generate a code' })
+            )}
           </div>
-        ) : (
-          <p className="py-10 text-center text-sm text-ink-3">
-            {t({ zh: '还没有可放映的二维码：先准备内容。', en: 'Nothing to present yet: prepare the content first.' })}
-          </p>
-        )}
-      </Modal>
+        </Panel>
+      ) : (
+        <>
+          <Panel
+            title={t({ zh: '二维码播放', en: 'QR playback' })}
+            subtitle={
+              prepared
+                ? t({ zh: `会话 ${sid} · 第 ${index + 1}/${total} 帧`, en: `Session ${sid} · frame ${index + 1}/${total}` })
+                : t({ zh: '准备好内容后自动生成帧序列', en: 'Frames appear once content is ready' })
+            }
+            bodyClassName="p-4"
+            footer={
+              prepared ? (
+                <StatsBar
+                  items={[
+                    { label: t({ zh: '帧数', en: 'Frames' }), value: total },
+                    { label: t({ zh: '每帧字节', en: 'B/frame' }), value: formatBytes(prepared.frameBytes, 0) },
+                    { label: t({ zh: '载荷', en: 'Payload' }), value: formatBytes(payload.bytes.length, 0) },
+                    { label: t({ zh: '版本', en: 'Version' }), value: prepared.version ? `V${prepared.version}` : '-' },
+                    { label: t({ zh: '模块', en: 'Module' }), value: scan ? `${scan.modulePx.toFixed(2)}px` : '-' },
+                    {
+                      label: t({ zh: '预计耗时', en: 'Est. time' }),
+                      // 越界的话一轮根本扫不完，估时就没有意义，只标「拦住」
+                      value: overFrameCap
+                        ? t({ zh: '已被上限拦住', en: 'blocked by cap' })
+                        : estimatedSeconds >= 60
+                          ? t({
+                              zh: `${Math.floor(estimatedSeconds / 60)} 分 ${Math.round(estimatedSeconds % 60)} 秒`,
+                              en: `${Math.floor(estimatedSeconds / 60)}m ${Math.round(estimatedSeconds % 60)}s`,
+                            })
+                          : t({
+                              zh: `${estimatedSeconds.toFixed(1)} 秒`,
+                              en: `${estimatedSeconds.toFixed(1)}s`,
+                            }),
+                    },
+                  ]}
+                />
+              ) : undefined
+            }
+          >
+            {prepared ? (
+              <div className="space-y-3">
+                {currentMatrix ? (
+                  <div className="flex justify-center rounded-xl border border-line bg-white p-2">
+                    <QrStage
+                      matrix={currentMatrix}
+                      stageWidth={inlineStage}
+                      className="block rounded-lg"
+                      label={t({ zh: '当前二维码帧', en: 'Current QR frame' })}
+                    />
+                  </div>
+                ) : null}
+                {scan && !scan.ok ? (
+                  <ToolAlert
+                    tone="warning"
+                    title={t({
+                      zh: `每模块只有 ${scan.modulePx.toFixed(2)}px，手机很难扫出来`,
+                      en: `Only ${scan.modulePx.toFixed(2)}px per module — a phone can barely resolve it`,
+                    })}
+                    hint={t({
+                      zh: `当前档位要求每模块 ≥${minModulePx}px：点「放映」把码放大，或降低容量档/容错级别重切帧。`,
+                      en: `This tier wants ≥${minModulePx}px per module: press Present to enlarge the code, or lower the capacity tier / error correction to re-split the frames.`,
+                    })}
+                  />
+                ) : null}
+                <FrameControls
+                  index={index}
+                  total={total}
+                  playing={playing}
+                  onIndex={setIndex}
+                  onPlaying={setPlaying}
+                  playBlocked={overFrameCap}
+                  extra={
+                    <>
+                      <Button variant="secondary" size="sm" onClick={() => setPresenting(true)}>
+                        <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t({ zh: '放映', en: 'Present' })}
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={startOver}>
+                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t({ zh: '新会话', en: 'New session' })}
+                      </Button>
+                    </>
+                  }
+                />
+                <p className="text-center text-[11px] text-ink-3">
+                  {t({
+                    zh: '⌘/Ctrl + ←/→ 也可逐帧步进；对端摄像头对准屏幕上最大的那张码即可自动收集',
+                    en: '⌘/Ctrl + ←/→ also steps frames; point the peer camera at the largest copy of the code',
+                  })}
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-1.5 border-t border-line pt-3">
+                  <CopyButton text={manifest} label={t({ zh: '复制帧清单', en: 'Copy frames' })} />
+                  <DownloadButton
+                    filename={`dqx-${sid}-frames.txt`}
+                    content={manifest}
+                    label={t({ zh: '帧清单 .txt', en: 'Frame list' })}
+                  />
+                  <Button variant="secondary" size="sm" onClick={() => void exportPngs()} disabled={pngBusy}>
+                    {pngBusy ? t({ zh: '导出 PNG…', en: 'Exporting PNGs…' }) : t({ zh: '下载全部帧 PNG', en: 'Download all PNGs' })}
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={downloadPayload}>
+                    {t({ zh: '下载载荷 .bin', en: 'Download payload' })}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center gap-2 px-6 text-center" style={{ minHeight: 320 }}>
+                <Play className="h-8 w-8 text-ink-3" aria-hidden="true" />
+                <p className="text-sm font-medium text-ink">{t({ zh: '等待内容', en: 'Waiting for content' })}</p>
+                <p className="max-w-sm text-xs leading-5 text-ink-3">
+                  {t({
+                    zh: '粘贴文本或选择文件后，这里会显示第一帧二维码；点「播放」开始逐帧发送。',
+                    en: 'Paste text or pick a file and the first frame appears here; hit Play to start sending.',
+                  })}
+                </p>
+              </div>
+            )}
+          </Panel>
+
+          <Modal
+            open={presenting}
+            onClose={() => setPresenting(false)}
+            title={t({ zh: `放映中 · 第 ${index + 1}/${total} 帧`, en: `Presenting · frame ${index + 1}/${total}` })}
+            description={
+              scan
+                ? t({
+                    zh: `会话 ${sid} · 舞台 ${Math.round(stageWidth)}px · 每模块 ${scan.modulePx.toFixed(2)}px`,
+                    en: `Session ${sid} · ${Math.round(stageWidth)}px stage · ${scan.modulePx.toFixed(2)}px per module`,
+                  })
+                : t({ zh: `会话 ${sid}`, en: `Session ${sid}` })
+            }
+            maxWidth="min(90vw,90vh)"
+            bodyClassName="p-3"
+          >
+            {currentMatrix ? (
+              <div className="space-y-3">
+                <div className="flex justify-center rounded-xl bg-white p-2">
+                  <QrStage
+                    matrix={currentMatrix}
+                    stageWidth={stageWidth}
+                    className="block rounded-lg"
+                    label={t({ zh: '放映中的二维码帧', en: 'Presented QR frame' })}
+                  />
+                </div>
+                <FrameControls
+                  index={index}
+                  total={total}
+                  playing={playing}
+                  onIndex={setIndex}
+                  onPlaying={setPlaying}
+                  playBlocked={overFrameCap}
+                  extra={
+                    <Button variant="ghost" size="sm" onClick={() => setPresenting(false)}>
+                      {t({ zh: '退出放映', en: 'Exit presentation' })}
+                    </Button>
+                  }
+                />
+                <p className="text-center text-[11px] leading-5 text-ink-3">
+                  {t({
+                    zh: 'Esc 退出放映，⌘/Ctrl + ←/→ 逐帧步进。舞台变宽后每帧装得更多，帧序列会重切并开一个新会话，接收端会跟着收新帧。',
+                    en: 'Esc exits, ⌘/Ctrl + ←/→ steps. A wider stage carries more per frame, so frames are re-split under a new session and the peer starts collecting the new ones.',
+                  })}
+                </p>
+              </div>
+            ) : (
+              <p className="py-10 text-center text-sm text-ink-3">
+                {t({ zh: '还没有可放映的二维码：先准备内容。', en: 'Nothing to present yet: prepare the content first.' })}
+              </p>
+            )}
+          </Modal>
+        </>
+      )}
     </div>
   );
 }

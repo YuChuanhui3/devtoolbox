@@ -49,12 +49,23 @@ beforeEach(() => {
 });
 
 describe('QrTransferPanel', () => {
+  test('direct scan displays a single QR and rejects oversized text', () => {
+    render(<Harness />);
+    const input = screen.getByPlaceholderText(/粘贴要传输/);
+    fireEvent.change(input, { target: { value: '微信测试' } });
+    fireEvent.click(screen.getByText('微信等扫码直接读原文'));
+    expect(screen.getByLabelText('原文二维码')).toBeVisible();
+    fireEvent.change(input, { target: { value: '中'.repeat(1000) } });
+    expect(screen.getByText(/内容无法放入/)).toBeVisible();
+    expect(screen.queryByLabelText('原文二维码')).toBeNull();
+  });
+
   test('keeps send and receive under one tab and explains DQX1', () => {
     render(<Harness />);
     expect(screen.getByText('发送内容')).toBeVisible();
-    expect(screen.getByText(/DQX1 是传输协议/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: '接收' }));
+    expect(screen.getByText(/DQX1 是传输协议/)).toBeVisible();
     expect(screen.getByText('摄像头扫码')).toBeVisible();
     expect(screen.getByText('发送内容')).not.toBeVisible();
 

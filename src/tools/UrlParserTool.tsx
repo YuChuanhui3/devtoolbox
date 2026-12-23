@@ -1,3 +1,4 @@
+import { SendToTool } from '@/components/tool/SendToTool';
 import { useMemo, useState } from 'react';
 import { Link2, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -79,6 +80,7 @@ export default function UrlParserTool() {
           <Button variant="secondary" disabled={!parsed.data} onClick={() => updateQuery([...parsed.data!.query, { key: 'param', value: '' }])}>
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />{t({ zh: '添加参数', en: 'Add parameter' })}
           </Button>
+          <SendToTool text={jsonContent} />
           <CopyButton text={jsonContent} label={{ zh: '复制 JSON', en: 'Copy JSON' }} />
           <DownloadButton filename="url.json" content={jsonContent} mime="application/json;charset=utf-8" />
         </div>

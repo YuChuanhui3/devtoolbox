@@ -39,7 +39,7 @@ type JsQr = (
   options?: Record<string, unknown>,
 ) => { data?: string } | null;
 
-/** jsQR 的 ESM/CJS 互操作在不同打包器下 default 层级不一致，与 SalvagePanel 同一套取法。 */
+/** jsQR 的 ESM/CJS 互操作在不同打包器下 default 层级不一致。 */
 async function loadJsQr(): Promise<JsQr | null> {
   try {
     const mod = await import('jsqr');
@@ -78,7 +78,7 @@ function cameraError(error: unknown): ToolError {
   }
   return new ToolError(
     { zh: '摄像头不可用', en: 'Camera unavailable' },
-    { zh: '浏览器要求 HTTPS 或 localhost 才能开摄像头；不满足时请改用截图/录屏回收。', en: 'The browser needs HTTPS or localhost for camera access; otherwise use screenshot/screen-recording salvage.' },
+    { zh: '浏览器要求 HTTPS 或 localhost 才能开摄像头。', en: 'The browser needs HTTPS or localhost for camera access.' },
   );
 }
 
@@ -153,7 +153,7 @@ export async function startLiveQr({ video, onText, onStats, intervalMs = 120 }: 
     release();
     throw new ToolError(
       { zh: '二维码解码引擎没能加载', en: 'The QR decoders failed to load' },
-      { zh: '多半是网络中断导致分包脚本没下载下来，刷新页面重试；仍不行就改用截图/录屏回收。', en: 'A lazily loaded chunk probably failed to download: reload the page, or fall back to screenshot salvage.' },
+      { zh: '多半是网络中断导致分包脚本没下载下来，刷新页面重试。', en: 'A lazily loaded chunk probably failed to download: reload the page.' },
     );
   }
   const canvas = document.createElement('canvas');

@@ -1,3 +1,4 @@
+import { SendToTool } from '@/components/tool/SendToTool';
 import { useMemo, useState } from 'react';
 import { JSONPath } from 'jsonpath-plus';
 import { Play, SearchCode } from 'lucide-react';
@@ -115,6 +116,7 @@ export function JsonPathPanel({ input, setInput, active }: ToolkitPanelProps) {
             }}
           />
           <ClearButton onClick={clearAll} />
+          <SendToTool text={io.output} />
           <CopyButton text={io.output} label={t({ zh: '复制结果', en: 'Copy result' })} />
           <DownloadButton filename="jsonpath-result.json" content={io.output} mime="application/json;charset=utf-8" />
         </div>

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowLeftRight,
   CheckCircle2,
@@ -23,15 +23,14 @@ import type { Localized } from '@/i18n/locale';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import {
   collectJsonDiffContainerIds,
-  compareJson,
   flattenJsonDiff,
-  formatJsonDiff,
   type JsonDiffNode,
   type JsonDiffSide,
   type JsonDiffStatus,
   type JsonValueKind,
 } from '@/lib/jsonDiff';
-import { countTextStats } from '@/lib/text';
+import { editorStats } from './jobs';
+import { runJob, type Comparison } from './runJob';
 import { cn } from '@/lib/cn';
 import { SAMPLE_JSON_DIFF_LEFT, SAMPLE_JSON_DIFF_RIGHT } from '@/data/samples';
 import type { ToolkitPanelProps } from './types';
@@ -174,7 +173,7 @@ export interface DiffPanelProps extends ToolkitPanelProps {
   setRight: (value: string) => void;
 }
 
-export function DiffPanel({ input, setInput, right, setRight }: DiffPanelProps) {
+export function DiffPanel({ input, setInput, right, setRight, active }: DiffPanelProps) {
   const { t } = useI18n();
   const [ignoreKeyOrder, setIgnoreKeyOrder] = useState(true);
   const [sortKeys, setSortKeys] = useState(false);
@@ -187,34 +186,67 @@ export function DiffPanel({ input, setInput, right, setRight }: DiffPanelProps) 
   const debouncedRight = useDebouncedValue(right, DEBOUNCE_DELAY);
   const ready = Boolean(debouncedLeft.trim() && debouncedRight.trim());
 
-  const analysis = useMemo(() => {
-    if (!ready) return null;
-    return compareJson(debouncedLeft, debouncedRight, { ignoreKeyOrder, sortKeys });
-  }, [ready, debouncedLeft, debouncedRight, ignoreKeyOrder, sortKeys]);
+  const [comparison, setComparison] = useState<Comparison | null>(null);
+  const [failed, setFailed] = useState(false);
+  const settled = left === debouncedLeft && right === debouncedRight;
+  useEffect(() => {
+    setComparison(null);
+    setFailed(false);
+    if (!active || !ready || !settled) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    void runJob({
+      kind: 'diff', left: debouncedLeft, right: debouncedRight, options: { ignoreKeyOrder, sortKeys },
+    }, signal).then(
+      result => { if (!signal.aborted) setComparison(result); },
+      () => { if (!signal.aborted) setFailed(true); },
+    );
+    return () => controller.abort();
+  }, [active, ready, settled, debouncedLeft, debouncedRight, ignoreKeyOrder, sortKeys]);
 
+  const analysis = comparison?.analysis;
   const okResult = analysis?.ok ? analysis : null;
   const stats = okResult?.stats ?? null;
   const totalChanges = stats ? stats.added + stats.removed + stats.modified : 0;
   const hasDiff = Boolean(stats && totalChanges > 0);
-  const hasErrors = Boolean(analysis && !analysis.ok);
+  const hasErrors = failed || Boolean(analysis && !analysis.ok);
   const isEqual = Boolean(analysis?.ok && analysis.equal);
-  const diffText = useMemo(
-    () => (okResult ? formatJsonDiff(okResult.root, okResult.stats) : ''),
-    [okResult],
-  );
+  const diffText = comparison?.text ?? '';
 
   const leftError =
     analysis && !analysis.ok ? analysis.errors.find((error) => error.side === 'left') : undefined;
   const rightError =
     analysis && !analysis.ok ? analysis.errors.find((error) => error.side === 'right') : undefined;
 
-  const leftStats = useMemo(() => countTextStats(left), [left]);
-  const rightStats = useMemo(() => countTextStats(right), [right]);
+  const leftStats = useMemo(() => editorStats(left), [left]);
+  const rightStats = useMemo(() => editorStats(right), [right]);
 
   const rows = useMemo(
     () => (okResult ? flattenJsonDiff(okResult.root, { collapsed, onlyChanges }) : []),
     [okResult, collapsed, onlyChanges],
   );
+
+  const viewport = useRef<HTMLDivElement>(null);
+  const [rowHeight, setRowHeight] = useState(33);
+  const [scrollTop, setScrollTop] = useState(0);
+  const start = Math.min(Math.max(0, rows.length - 64), Math.max(0, Math.floor(scrollTop / rowHeight) - 12));
+  const end = Math.min(rows.length, start + 64);
+  useLayoutEffect(() => {
+    const container = viewport.current;
+    if (!container) return;
+    const first = container.querySelector('tr[data-diff-row]');
+    if (!first) return;
+    const measure = () => {
+      const height = first.getBoundingClientRect().height;
+      if (height > 0) setRowHeight(height);
+      setScrollTop(container.scrollTop);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(first);
+    return () => observer.disconnect();
+  }, [rows, start]);
 
   const handleSample = () => {
     setInput(SAMPLE_JSON_DIFF_LEFT);
@@ -296,7 +328,7 @@ export function DiffPanel({ input, setInput, right, setRight }: DiffPanelProps) 
           ) : (
             <GitCompareArrows className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
           )}
-          {t(statusLabel)}
+          {failed ? t({ zh: '对比失败', en: 'Comparison failed' }) : t(statusLabel)}
         </span>
 
         <span className="mx-1 hidden h-4 w-px bg-line sm:block" />
@@ -394,7 +426,7 @@ export function DiffPanel({ input, setInput, right, setRight }: DiffPanelProps) 
 
       <Panel
         title={t({ zh: '差异结果', en: 'Diff result' })}
-        subtitle={t(subtitle)}
+        subtitle={failed ? undefined : t(subtitle)}
         actions={
           <div className="flex flex-wrap items-center justify-end gap-1.5">
             {stats && hasDiff ? (
@@ -441,10 +473,16 @@ export function DiffPanel({ input, setInput, right, setRight }: DiffPanelProps) 
           ) : null
         }
       >
-        {!analysis ? (
+        {failed ? (
+          <ResultPlaceholder
+            icon={<XCircle className="h-6 w-6 text-danger" aria-hidden="true" />}
+            title={t({ zh: '对比失败', en: 'Comparison failed' })}
+            description={t({ zh: '请缩小输入范围或减少嵌套层级后重试。', en: 'Try smaller or less deeply nested documents.' })}
+          />
+        ) : !analysis ? (
           <ResultPlaceholder
             icon={<FileDiff className="h-6 w-6 text-ink-3" aria-hidden="true" />}
-            title={t({ zh: '等待 JSON 输入', en: 'Waiting for JSON input' })}
+            title={ready ? t({ zh: '正在分析…', en: 'Analyzing…' }) : t({ zh: '等待 JSON 输入', en: 'Waiting for JSON input' })}
             description={t({
               zh: '左侧就是工具箱共享输入；左右两侧都有合法 JSON 后，会按结构展示新增、删除与修改的键值对，缩进和空白差异自动忽略。',
               en: 'The left side is the toolkit\'s shared input. Once both sides hold valid JSON, added, removed, and changed key/value pairs are shown by structure; indentation and whitespace differences are ignored.',
@@ -477,11 +515,11 @@ export function DiffPanel({ input, setInput, right, setRight }: DiffPanelProps) 
             titleClassName="text-ok"
           />
         ) : (
-          <div className="max-h-[560px] overflow-auto">
+          <div ref={viewport} onScroll={event => setScrollTop(event.currentTarget.scrollTop)} className="max-h-[560px] overflow-auto [overflow-anchor:none]">
             <p className="border-b border-line bg-surface-2/40 px-3 py-1.5 text-[11px] text-ink-3 lg:hidden">
               {t({ zh: '左右滑动查看完整对比', en: 'Scroll sideways to see the full comparison' })}
             </p>
-            <table className="w-full min-w-[620px] table-fixed border-collapse font-mono text-[12px] leading-5">
+            <table aria-rowcount={rows.length + 1} className="w-full min-w-[620px] table-fixed border-collapse font-mono text-[12px] leading-5">
               <colgroup>
                 <col className="w-10" />
                 <col />
@@ -507,8 +545,9 @@ export function DiffPanel({ input, setInput, right, setRight }: DiffPanelProps) 
                 </tr>
               </thead>
               <tbody>
-                {rows.map(({ node, depth }) => (
-                  <tr key={node.id} className="border-b border-line/60 last:border-b-0">
+                {start > 0 && <tr aria-hidden="true"><td colSpan={4} style={{ height: start * rowHeight }} /></tr>}
+                {rows.slice(start, end).map(({ node, depth }, index) => (
+                  <tr data-diff-row="" aria-rowindex={start + index + 2} key={node.id} className="border-b border-line/60 last:border-b-0">
                     <td className="select-none px-2 py-1 text-right align-top text-[11px] tabular-nums text-ink-3">
                       {node.left?.line ?? ''}
                     </td>
@@ -535,6 +574,7 @@ export function DiffPanel({ input, setInput, right, setRight }: DiffPanelProps) 
                     </td>
                   </tr>
                 ))}
+                {end < rows.length && <tr aria-hidden="true"><td colSpan={4} style={{ height: (rows.length - end) * rowHeight }} /></tr>}
               </tbody>
             </table>
           </div>

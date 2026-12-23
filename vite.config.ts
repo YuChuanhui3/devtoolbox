@@ -1,3 +1,4 @@
+import { compactDictionaries } from './scripts/compact-dictionaries';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { defineConfig } from 'vitest/config';
@@ -51,8 +52,8 @@ export default defineConfig(({ command, mode, isPreview }) => {
     ? readLocalMcpEndpoint(loadEnv(mode, __dirname, 'MCP_LOCAL_ENDPOINT').MCP_LOCAL_ENDPOINT)
     : undefined;
   return {
-    optimizeDeps: { entries: ['index.html'] },
-    plugins: [react(), tailwindcss(), lanSignalingPlugin(), mockPreviewPlugin(), ...(localMcpEndpoint ? [localMcpProxy(localMcpEndpoint)] : [])],
+    optimizeDeps: { entries: ['index.html'], exclude: ['@scalar/rust-fmt', '@wasm-fmt/clang-format', '@wasm-fmt/gofmt', '@wasm-fmt/ruff_fmt'] },
+    plugins: [compactDictionaries(), react(), tailwindcss(), lanSignalingPlugin(), mockPreviewPlugin(), ...(localMcpEndpoint ? [localMcpProxy(localMcpEndpoint)] : [])],
     define: {
       __LOCAL_MCP_ENDPOINT__: JSON.stringify(localMcpEndpoint?.href ?? null),
       __APP_VERSION__: JSON.stringify(packageJson.version),

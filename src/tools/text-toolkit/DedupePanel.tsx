@@ -53,7 +53,7 @@ export function DedupePanel({ value, onValueChange, active }: TextPanelProps) {
     setOptions((current) => ({ ...current, [key]: value }));
 
   return (
-    <TransformTool
+    <TransformTool allowTransfer
       value={value}
       onValueChange={onValueChange}
       active={active}

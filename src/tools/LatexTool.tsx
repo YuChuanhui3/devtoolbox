@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Eraser, FileScan, ImagePlus, Pencil, Settings2, Sparkles } from 'lucide-react';
+import { Eraser, Settings2 } from 'lucide-react';
 import { ActionBar } from '@/components/tool/ToolActions';
 import { useToolContext } from '@/components/tool/ToolContext';
 import { Button } from '@/components/ui/Button';
@@ -11,7 +11,7 @@ import { useDraftAutosave } from '@/hooks/useDraftAutosave';
 import { useI18n } from '@/i18n/I18nProvider';
 import { cn } from '@/lib/cn';
 import { Choice, Range } from './design-toolkit/DesignControls';
-import CloudPanels, { type WorkspaceMode } from './latex/CloudPanels';
+
 import FormulaOutput from './latex/FormulaOutput';
 import SourceEditor from './latex/SourceEditor';
 import type { MathfieldElement } from './latex/mathfield';
@@ -68,8 +68,7 @@ export default function LatexTool() {
   const textarea = useRef<HTMLTextAreaElement>(null);
   const mathfield = useRef<MathfieldElement | null>(null);
   const debouncedSource = useDebouncedValue(source, 160);
-  const requestedMode = params.get('mode');
-  const mode = requestedMode === 'image' || requestedMode === 'pdf' || requestedMode === 'assistant' ? requestedMode : 'editor';
+
   const { markDirty } = useDraftAutosave(() => source || null, [source], () => { if (shared === null) setSource(''); });
 
   useEffect(() => {
@@ -89,28 +88,16 @@ export default function LatexTool() {
     }
   }, [debouncedSource, settings.numbering, settings.packages]);
 
-  function setMode(next: WorkspaceMode) {
-    if (next === 'editor') params.delete('mode');
-    else params.set('mode', next);
-    navigate({ pathname: location.pathname, search: params.toString(), hash: location.hash }, { replace: true });
-  }
-
-  function updateSource(value: string, openEditor = false) {
+  function updateSource(value: string) {
     if (value.length > maxSourceLength) return false;
     markDirty();
     setSource(value);
-    if (shared !== null || openEditor) {
+    if (shared !== null) {
       const copy = new URLSearchParams(location.search);
       copy.delete('formula');
-      if (openEditor) copy.delete('mode');
+
       navigate({ pathname: location.pathname, search: copy.toString() }, { replace: true });
     }
-    return true;
-  }
-
-  function applyFormula(value: string) {
-    if (!updateSource(value, true)) return false;
-    setEditorMode('source');
     return true;
   }
 
@@ -148,19 +135,13 @@ export default function LatexTool() {
 
   return <div className="min-w-0 space-y-4">
     <ActionBar>
-      <Segmented<WorkspaceMode> value={mode} onChange={setMode} ariaLabel={t({ zh: '公式工具', en: 'Formula tools' })} options={[
-        { value: 'editor', label: t(inputLabel), icon: <Pencil size={14} /> },
-        { value: 'image', label: t({ zh: '图片识别', en: 'Image OCR' }), icon: <ImagePlus size={14} /> },
-        { value: 'pdf', label: t({ zh: 'PDF 识别', en: 'PDF OCR' }), icon: <FileScan size={14} /> },
-        { value: 'assistant', label: t({ zh: 'AI 助手', en: 'AI assistant' }), icon: <Sparkles size={14} /> },
-      ]} />
-      {mode === 'editor' && <Button className="sm:ml-auto" size="sm" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)}>
+
+      <Button className="sm:ml-auto" size="sm" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)}>
         <Settings2 size={16} aria-hidden="true" />
         {t({ zh: '编辑与预览设置', en: 'Editor and preview settings' })}
-      </Button>}
+      </Button>
     </ActionBar>
-    <CloudPanels mode={mode} source={source} onApply={applyFormula} />
-    {mode === 'editor' && <>
+
       {settingsOpen && <Panel title={t({ zh: '编辑与预览设置', en: 'Editor and preview settings' })}
         actions={<Button size="sm" variant="ghost" onClick={() => setSettings(defaults)}>{t({ zh: '恢复默认', en: 'Reset defaults' })}</Button>}
         bodyClassName="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -233,6 +214,5 @@ export default function LatexTool() {
           error={debouncedSource === source ? rendering.error ?? '' : ''} pending={debouncedSource !== source}
           fit={settings.fit} zoom={settings.zoom} scale={settings.scale} />
       </div>
-    </>}
   </div>;
 }

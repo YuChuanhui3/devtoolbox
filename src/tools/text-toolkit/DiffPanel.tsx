@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowLeftRight, GitCompareArrows, Undo2 } from 'lucide-react';
 import { Panel } from '@/components/ui/Panel';
 import { Checkbox } from '@/components/ui/Checkbox';
@@ -10,8 +10,8 @@ import { ActionBar, ClearButton, CopyButton, DownloadButton, SampleButton } from
 import { ToolAlert } from '@/components/tool/ToolAlert';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useI18n } from '@/i18n/I18nProvider';
-import { compareTextAligned, syncDiffUnit, type DiffGranularity, type DiffSide, type DiffUnit } from '@/lib/diff';
-import { toToolError, type ToolError } from '@/lib/errors';
+import { syncDiffUnit, type DiffGranularity, type DiffSide, type DiffUnit } from '@/lib/diff';
+import { useComparison } from './useComparison';
 import {
   SAMPLE_DIFF_LEFT,
   SAMPLE_DIFF_RIGHT,
@@ -22,7 +22,7 @@ import type { DiffPanelProps } from './types';
 
 import { DiffViewer } from './DiffViewer';
 
-export function DiffPanel({ value: left, onValueChange: setLeft, right, onRightChange: setRight }: DiffPanelProps) {
+export function DiffPanel({ active, value: left, onValueChange: setLeft, right, onRightChange: setRight }: DiffPanelProps) {
   const { t } = useI18n();
   const [granularity, setGranularity] = useState<DiffGranularity>('line');
   const [ignoreWhitespace, setIgnoreWhitespace] = useState(false);
@@ -47,20 +47,13 @@ export function DiffPanel({ value: left, onValueChange: setLeft, right, onRightC
   const debouncedLeft = useDebouncedValue(left, 300);
   const debouncedRight = useDebouncedValue(right, 300);
 
-  const { result, error } = useMemo<{
-    result?: ReturnType<typeof compareTextAligned>;
-    error?: ToolError;
-  }>(() => {
-    if (!debouncedLeft && !debouncedRight) return {};
-    try {
-      return { result: compareTextAligned(debouncedLeft, debouncedRight, { ignoreWhitespace, compareAsJson }) };
-    } catch (cause) {
-      return { error: toToolError(cause) };
-    }
-  }, [debouncedLeft, debouncedRight, ignoreWhitespace, compareAsJson]);
+  const { result, error, pending, units } = useComparison(
+    active ? debouncedLeft : '', active ? debouncedRight : '', ignoreWhitespace, compareAsJson, granularity,
+  );
 
   const hasInput = Boolean(left || right);
-  const stale = left !== debouncedLeft || right !== debouncedRight;
+  const stale = pending || left !== debouncedLeft || right !== debouncedRight;
+  const diffHeading = useRef<HTMLSpanElement>(null);
   const stats = result?.stats;
   const diffText = hasInput && !stale ? result?.exportText ?? '' : '';
 
@@ -79,6 +72,16 @@ export function DiffPanel({ value: left, onValueChange: setLeft, right, onRightC
 
   return (
     <div className="space-y-4">
+      {hasInput && stats && !stale && (
+        <button type="button" className="flex min-h-10 w-full items-center justify-between rounded-lg bg-accent-soft px-3 text-sm font-medium text-accent-strong md:hidden"
+          onClick={() => {
+            diffHeading.current?.scrollIntoView({ block: 'start' });
+            diffHeading.current?.focus({ preventScroll: true });
+          }}>
+          <span>{t({ zh: '查看差异', en: 'View diff' })} ↓</span>
+          <span className="tabular-nums">+{stats.added}　−{stats.removed}</span>
+        </button>
+      )}
       <ActionBar>
         <Button
           variant="secondary"
@@ -152,7 +155,7 @@ export function DiffPanel({ value: left, onValueChange: setLeft, right, onRightC
       </div>
 
       <Panel
-        title={t({ zh: '差异结果', en: 'Diff result' })}
+        title={<span ref={diffHeading} tabIndex={-1} className="scroll-mt-24">{t({ zh: '差异结果', en: 'Diff result' })}</span>}
         subtitle={
           stale && hasInput
             ? t({ zh: '正在对比…', en: 'Comparing…' })
@@ -175,7 +178,7 @@ export function DiffPanel({ value: left, onValueChange: setLeft, right, onRightC
         noPadding
       >
         {hasInput && result ? (
-          <DiffViewer result={result} granularity={granularity} ignoreWhitespace={ignoreWhitespace} stale={stale}
+          <DiffViewer computedUnits={units} result={result} granularity={granularity} ignoreWhitespace={ignoreWhitespace} stale={stale}
             onSync={compareAsJson ? undefined : sync} canSync={canSync} />
         ) : (
           <div className="flex min-h-32 items-center justify-center gap-2 px-4 text-center text-xs text-ink-3">

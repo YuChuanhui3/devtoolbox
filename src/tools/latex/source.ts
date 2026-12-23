@@ -12,23 +12,6 @@ export function normalizeLatex(source: string): string {
   return value;
 }
 
-export function sharedFormulaUrl(current: string, source: string): string {
-  const url = new URL(current);
-  const params = new URLSearchParams({ formula: source }).toString();
-  if (url.protocol === 'file:') {
-    url.hash = '/tools/latex-editor?' + params;
-  } else {
-    url.search = '';
-    url.hash = params;
-  }
-  return url.href;
-}
-
-export function responseFormula(result: string): string {
-  const fenced = result.match(/^\s*```(?:latex|tex)?\s*([\s\S]*?)\s*```\s*$/i);
-  return normalizeLatex(fenced?.[1] ?? result);
-}
-
 export const examples = [
   { zh: '高斯积分', en: 'Gaussian integral', source: String.raw`\int_{-\infty}^{\infty} e^{-x^2}\,\mathrm{d}x = \sqrt{\pi}` },
   { zh: '二次方程', en: 'Quadratic formula', source: String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}` },

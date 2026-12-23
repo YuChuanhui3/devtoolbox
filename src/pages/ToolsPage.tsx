@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import type { Localized } from '@/i18n/locale';
-import { Link } from 'react-router-dom';
 import { LayoutGrid, Search, SlidersHorizontal, X } from 'lucide-react';
 import { CATEGORIES } from '@/data/categories';
 import { TOOLS, compareToolNameLocale, searchTools, sortToolsForLocale } from '@/data/tools';
@@ -213,12 +212,6 @@ export function ToolsPage() {
         </div>
       )}
 
-      <p className="pt-2 text-center text-xs text-ink-3">
-        {t({ zh: '找不到需要的工具？', en: 'Missing a tool you need?' })}
-        <Link to="/about" className="ml-1 text-accent-strong hover:underline">
-          {t({ zh: '告诉我们', en: 'Let us know' })}
-        </Link>
-      </p>
     </div>
   );
 }

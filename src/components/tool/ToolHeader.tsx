@@ -1,14 +1,14 @@
 import { Link } from 'react-router-dom';
-import { ChevronRight, Link as LinkIcon, Star } from 'lucide-react';
+import { ChevronRight, Star } from 'lucide-react';
 import { getCategory } from '@/data/categories';
 import { toolDescription, toolName } from '@/data/tools';
 import { isFavoriteTool, useAppStore } from '@/store/appStore';
 import { useI18n } from '@/i18n/I18nProvider';
 import { Button } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/Badge';
+import { useState } from 'react';
 import { ToolIcon } from '@/components/ui/ToolIcon';
 import { useToast } from '@/components/ui/Toast';
-import { copyText } from '@/lib/clipboard';
+
 import { cn } from '@/lib/cn';
 import { toolChipTone } from '@/lib/toolTone';
 import type { ToolMeta } from '@/types/tool';
@@ -19,6 +19,7 @@ export function ToolHeader({ tool }: { tool: ToolMeta }) {
   const toast = useToast();
   const { t, locale } = useI18n();
   const category = getCategory(tool.category);
+  const [expanded, setExpanded] = useState(false);
   const name = toolName(tool, locale);
 
   return (
@@ -41,7 +42,7 @@ export function ToolHeader({ tool }: { tool: ToolMeta }) {
         <span className="text-ink-2">{name}</span>
       </nav>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-3">
           <span
             className={cn(
@@ -54,13 +55,13 @@ export function ToolHeader({ tool }: { tool: ToolMeta }) {
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-[22px] font-semibold leading-tight tracking-[0.01em] text-ink">{name}</h1>
-              {category ? <Badge tone="accent">{t(category.name)}</Badge> : null}
-              {tool.priority === 'P0' ? (
-                <Badge tone="success">{t({ zh: '常用', en: 'Popular' })}</Badge>
-              ) : null}
+              <h1 className="text-lg sm:text-[22px] font-semibold leading-tight tracking-[0.01em] text-ink">{name}</h1>
+              <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
+                className="min-h-8 px-1 text-xs text-accent-strong hover:underline sm:hidden">
+                {expanded ? t({ zh: '收起', en: 'Less' }) : t({ zh: '说明', en: 'Info' })}
+              </button>
             </div>
-            <p className="mt-0.5 max-w-3xl truncate text-xs leading-5 text-ink-3" title={toolDescription(tool, locale)}>
+            <p className="mt-0.5 hidden max-w-3xl sm:block text-xs leading-5 text-ink-3" title={toolDescription(tool, locale)}>
               {toolDescription(tool, locale)}
             </p>
           </div>
@@ -70,6 +71,7 @@ export function ToolHeader({ tool }: { tool: ToolMeta }) {
           <Button
             variant="secondary"
             size="sm"
+            className="max-sm:h-10 max-sm:w-10 max-sm:p-0"
             aria-pressed={isFavorite}
             onClick={() => {
               const added = toggleFavorite(tool.id);
@@ -84,26 +86,12 @@ export function ToolHeader({ tool }: { tool: ToolMeta }) {
               className={cn('h-3.5 w-3.5', isFavorite ? 'fill-amber-500 text-amber-500' : 'text-ink-3')}
               aria-hidden="true"
             />
-            {isFavorite ? t({ zh: '已收藏', en: 'Favorited' }) : t({ zh: '收藏', en: 'Favorite' })}
+            <span className="max-sm:sr-only">{isFavorite ? t({ zh: '已收藏', en: 'Favorited' }) : t({ zh: '收藏', en: 'Favorite' })}</span>
           </Button>
 
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={async () => {
-              const ok = await copyText(window.location.href);
-              toast[ok ? 'success' : 'error'](
-                ok
-                  ? t({ zh: '工具链接已复制', en: 'Tool link copied' })
-                  : t({ zh: '复制链接失败', en: 'Failed to copy link' }),
-              );
-            }}
-          >
-            <LinkIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            {t({ zh: '分享', en: 'Share' })}
-          </Button>
         </div>
       </div>
+      {expanded && <p className="text-sm leading-6 text-ink-2 sm:hidden">{toolDescription(tool, locale)}</p>}
     </header>
   );
 }

@@ -30,7 +30,7 @@ export function Panel({
             {title ? <div className="text-sm font-semibold text-ink">{title}</div> : null}
             {subtitle ? <div className="mt-0.5 text-xs text-ink-3">{subtitle}</div> : null}
           </div>
-          {actions ? <div className="flex shrink-0 items-center gap-1.5">{actions}</div> : null}
+          {actions ? <div className="flex max-w-full flex-wrap items-center gap-1.5">{actions}</div> : null}
         </header>
       ) : null}
       <div className={cn('min-h-0 flex-1', !noPadding && 'p-4', bodyClassName)}>{children}</div>

@@ -1,3 +1,4 @@
+import { convertRaster } from '@/lib/convert-raster';
 import { useCallback, useState } from 'react';
 import { ArrowRight, Eye, ImageDown, Images, Loader2, Play, Trash2 } from 'lucide-react';
 import { Panel } from '@/components/ui/Panel';
@@ -16,11 +17,11 @@ import { formatBytes } from '@/lib/number';
 import { formatLabelForMime, replaceExtension, compressImage } from '@/lib/image';
 import type { ImagePreviewState } from '@/types/image';
 
-import {surface,iconEntry,encodeIco} from '@/lib/ico'
-import {frames,animated} from '@/lib/animation'
+import { iconEntry, encodeIco } from '@/lib/ico';
+
 import GifFrames from './GifFrames'
 const sizes=[16,32,48,64,128,256]
-type OutputMime = 'image/x-icon'|'image/gif'|'image/avif'| 'image/webp' | 'image/jpeg' | 'image/png';
+type OutputMime = 'image/bmp'|'image/tiff'|'image/x-icon'|'image/gif'|'image/avif'| 'image/webp' | 'image/jpeg' | 'image/png';
 
 function inputFormatLabel(file: File): string {
   const extension = file.name.split('.').pop()?.toUpperCase();
@@ -56,17 +57,17 @@ export default function ImageConvertTool() {
 
   const convertAll = () =>
     batch.processAll(
-      async(file,bitmap)=>{
- if(target==='image/x-icon'){
- const width=Math.max(...selected)
- return {width,height:width,mime:target,blob:new Blob([encodeIco(await Promise.all(selected.map(s=>iconEntry(bitmap,s))))],{type:target})}
- }
- if(target==='image/gif'||target==='image/avif'){
- const {width:w,height:h}=bitmap,ctx=surface(w,h);ctx.drawImage(bitmap,0,0)
- const bytes=target==='image/avif'?await (await import('@/lib/avif')).avif(ctx.getImageData(0,0,w,h),quality):animated(file.type==='image/gif'||/\.gif$/i.test(file.name)?frames(await file.arrayBuffer()):[{data:new Uint8ClampedArray(ctx.getImageData(0,0,w,h).data),w,h,delay:100}],timing.get(file))
- return {width:w,height:h,mime:target,blob:new Blob([bytes],{type:target})}
- }
- return compressImage(bitmap, { kind: 'direct', mime: target }, { quality: quality / 100, maxWidth: 0, background })},
+      async (file, bitmap, signal) => {
+        if (target === 'image/x-icon') {
+          const width = Math.max(...selected);
+          const icons = await Promise.all(selected.map(size => iconEntry(bitmap, size)));
+          return { width, height: width, mime: target, blob: new Blob([encodeIco(icons)], { type: target }) };
+        }
+        if (target === 'image/bmp' || target === 'image/tiff' || target === 'image/gif' || target === 'image/avif') {
+          return convertRaster(file, bitmap, { target, quality, background, delays: timing.get(file) }, signal);
+        }
+        return compressImage(bitmap, { kind: 'direct', mime: target }, { quality: quality / 100, maxWidth: 0, background });
+      },
       { success: t({ zh: '格式转换完成', en: 'Format converted' }) },
     );
 
@@ -110,7 +111,7 @@ export default function ImageConvertTool() {
               <option value="image/webp">WebP</option>
               <option value="image/jpeg">JPG</option>
               <option value="image/png">PNG</option>
-            <option value="image/x-icon">ICO</option><option value="image/gif">GIF</option><option value="image/avif">AVIF</option></Select>
+            <option value="image/x-icon">ICO</option><option value="image/gif">GIF</option><option value="image/avif">AVIF</option><option value="image/bmp">BMP</option><option value="image/tiff">TIFF</option></Select>
           </div>
 
           <div>
@@ -128,16 +129,16 @@ export default function ImageConvertTool() {
               value={quality}
               onChange={(event) => setQuality(Number(event.target.value))}
               className="mt-2 w-full accent-[var(--accent)]"
-              disabled={['image/png', 'image/x-icon', 'image/gif'].includes(target)}
+              disabled={['image/png', 'image/x-icon', 'image/gif', 'image/bmp', 'image/tiff'].includes(target)}
             />
-            {['image/png', 'image/x-icon', 'image/gif'].includes(target) ? (
+            {['image/png', 'image/x-icon', 'image/gif', 'image/bmp', 'image/tiff'].includes(target) ? (
               <p className="mt-1 text-[10px] text-ink-3">{t({ zh: '当前格式不使用质量参数', en: 'The quality setting does not apply to this format' })}</p>
             ) : null}
           </div>
 
           <div>
             <label htmlFor="convert-bg" className="text-xs text-ink-3">
-              {t({ zh: 'JPG 背景填充', en: 'JPG background fill' })}
+              {t({ zh: 'JPG / BMP 背景填充', en: 'JPG / BMP background fill' })}
             </label>
             <div className="mt-1.5 flex items-center gap-2">
               <input
@@ -226,6 +227,7 @@ export default function ImageConvertTool() {
                     <div className="flex items-center gap-0.5">
                       <IconButton
                         label={t({ zh: '预览对比', en: 'Preview comparison' })}
+                        disabled={result.mime === 'image/tiff'}
                         size="sm"
                         onClick={() => setPreview(batch.buildPreview(item, result))}
                       >
@@ -260,8 +262,8 @@ export default function ImageConvertTool() {
       <div className="flex items-center justify-center gap-2 text-[11px] text-ink-3">
         <ImageDown className="h-3.5 w-3.5" aria-hidden="true" />
         {t({
-          zh: '输出支持 JPG / PNG / WebP / ICO / GIF / AVIF；GIF 输出保留动画，其他格式取首帧。',
-          en: 'Output supports JPG / PNG / WebP / ICO / GIF / AVIF. GIF output preserves animation; other formats use the first frame.',
+          zh: '输出支持 JPG / PNG / WebP / ICO / GIF / AVIF / BMP / TIFF；GIF 保留动画，其他格式取首帧。TIFF 请下载后在图像软件中查看。',
+          en: 'Output supports JPG / PNG / WebP / ICO / GIF / AVIF / BMP / TIFF. GIF keeps animation; other formats use the first frame. View TIFF downloads in an image editor.',
         })}
       </div>
 

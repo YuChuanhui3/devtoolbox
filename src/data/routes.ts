@@ -46,15 +46,7 @@ export const ROUTES: RouteEntry[] = [
       en: 'online tools, online format converter, developer tools list',
     },
   },
-  {
-    path: '/about',
-    title: { zh: '关于本站', en: 'About' },
-    description: {
-      zh: '了解 DevToolbox 的定位、功能特色、技术栈与反馈方式。',
-      en: 'Learn about DevToolbox: its mission, features, tech stack and how to send feedback.',
-    },
-    keywords: { zh: 'DevToolbox,在线工具箱,开发者工具', en: 'DevToolbox, online toolbox, developer tools' },
-  },
+
   {
     path: '/privacy',
     title: { zh: '隐私说明', en: 'Privacy Notes' },

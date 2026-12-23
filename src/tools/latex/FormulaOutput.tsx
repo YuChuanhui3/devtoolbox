@@ -10,7 +10,6 @@ import { downloadBlob } from '@/lib/download';
 import { Choice } from '../design-toolkit/DesignControls';
 import { formulaOmml, formulaWord, mathmlWithPrefix, rasterFormula, svgUrl } from './export';
 import type { Formula } from './render';
-import { sharedFormulaUrl } from './source';
 
 type OutputMode = 'image' | 'code' | 'escape';
 const codeFormats = [
@@ -139,7 +138,7 @@ export default function FormulaOutput({ formula, previewFormula, source, error, 
       {mode === 'escape' && <Choice label={t({ zh: '转义格式', en: 'Escape format' })} value={escape}
         options={escapeFormats.map(([id, zh, en]) => [id, t({ zh, en })])} onChange={setEscape} />}
       {mode !== 'image' && <CopyButton text={content} label={{ zh: '复制结果', en: 'Copy result' }} />}
-      <CopyButton text={source.trim() ? sharedFormulaUrl(window.location.href, source.trim()) : ''} label={{ zh: '复制分享链接', en: 'Copy share link' }} />
+
     </ActionBar>
     {conversionFailed && <p className="text-xs text-danger" role="alert">{t({ zh: '当前公式无法转换为此格式。', en: 'This formula could not be converted to the selected format.' })}</p>}
     {mode !== 'image' && content && <pre aria-label={t({ zh: '输出代码', en: 'Output code' })}

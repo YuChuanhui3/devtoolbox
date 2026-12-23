@@ -36,3 +36,22 @@ describe('batch cancellation', () => {
     expect(result.current.isProcessing).toBe(false);
   });
 });
+
+it.each(['cancel', 'clearAll', 'unmount'] as const)('%s aborts active work and skips queued files', async action => {
+  const setError = vi.fn();
+  const { result, unmount } = renderHook(() => useImageBatch({
+    items: ['a', 'b'].map(id => ({ id, file: new File([id], id + '.png'), url: 'blob:' + id })),
+    setError, removeSource: vi.fn(), clearSources: vi.fn(), resultFilename: name => name,
+  }));
+  const handler = vi.fn((_file: File, _bitmap: unknown, signal: AbortSignal) =>
+    new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason))),
+  );
+  let pending!: Promise<void>;
+  await act(async () => { pending = result.current.processAll(handler, { success: 'done' }); });
+  act(() => action === 'unmount' ? unmount() : result.current[action]());
+  expect(handler).toHaveBeenCalledOnce();
+  expect(handler.mock.calls[0][2].aborted).toBe(true);
+  await act(async () => { await pending; });
+  expect(handler).toHaveBeenCalledOnce();
+  expect(setError.mock.calls).toEqual([[null]]);
+});

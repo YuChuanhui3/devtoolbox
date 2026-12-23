@@ -40,7 +40,7 @@ export function AppLayout() {
   }, [menuOpen]);
 
   return (
-    <div className={cn("flex min-h-screen flex-col bg-bg", isApiWorkbench && "h-dvh overflow-hidden")}>
+    <div className={cn("flex min-h-screen flex-col", !isApiWorkbench && "glacier", isApiWorkbench && "h-dvh overflow-hidden")}>
       <a
         href="#main-content"
         className="sr-only z-[110] rounded-full bg-accent-strong px-4 py-2 text-accent-contrast focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
@@ -66,7 +66,8 @@ export function AppLayout() {
         <div className="mx-auto flex w-full max-w-[1440px] flex-1 items-stretch">
           <div
             className={cn(
-              'sticky top-16 hidden h-[calc(100vh-4rem)] shrink-0 border-r border-line transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:block',
+              pathname === '/' && 'md:!hidden',
+              'glass-rail sticky top-16 hidden h-[calc(100vh-4rem)] shrink-0 border-r border-line transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:block',
               sidebarCollapsed ? 'w-16' : 'w-60',
             )}
           >
@@ -87,7 +88,7 @@ export function AppLayout() {
             </button>
           </div>
 
-          <main id="main-content" className="min-w-0 flex-1 px-3 py-5 sm:px-5 lg:px-7 lg:py-7">
+          <main id="main-content" className="mx-auto w-full max-w-[1200px] min-w-0 flex-1 px-3 py-5 sm:px-5 lg:px-7 lg:pt-7 lg:pb-10">
             <Outlet />
           </main>
         </div>
@@ -102,7 +103,7 @@ export function AppLayout() {
             onClick={() => setMenuOpen(false)}
             aria-hidden="true"
           />
-          <div className="absolute inset-y-0 left-0 flex w-[82vw] max-w-72 animate-fade-in-up flex-col bg-bg shadow-[0_25px_60px_rgba(8,12,20,0.35)]">
+          <div className="glass-drawer absolute inset-y-0 left-0 flex w-[82vw] max-w-72 animate-fade-in-up flex-col bg-bg shadow-[0_25px_60px_rgba(8,12,20,0.35)]">
             <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-4">
               <span className="flex items-center gap-2 text-sm font-semibold text-ink">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg [background-image:var(--btn-grad)] text-white">

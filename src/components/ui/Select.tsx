@@ -305,7 +305,7 @@ export function Select({
                 width: position.width,
                 maxHeight: position.maxHeight,
               }}
-              className="code-scroll z-[95] animate-fade-in overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-[0_18px_50px_rgba(8,12,20,0.28)] outline-none"
+              className="glass-options code-scroll z-[95] animate-fade-in overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-[0_18px_50px_rgba(8,12,20,0.28)] outline-none"
             >
               {options.length === 0 ? (
                 <p className="px-2.5 py-2 text-xs text-ink-3">

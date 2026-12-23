@@ -401,11 +401,7 @@ import {
   MAX_OBJECTS,
 } from "./model.js";
 
-import { local, CloudStore } from "./storage.js";
-
-import { CollaborationSession } from "./collaboration/session.js";
-
-import { allowLiveUpdates } from "./collaboration/consent.js";
+import { local } from "./storage.js";
 
 import { SharedDocument, rebase } from "./collaboration/document.js";
 
@@ -421,25 +417,6 @@ import {
 } from "./collaboration/protocol.js";
 
 import {
-  call as collaborationCall,
-  deploy,
-  refreshDeployment,
-} from "./collaboration/api.js";
-
-import {
-  createOrganization,
-  readOrganizationLink,
-} from "./organization/client.js";
-
-import "./organization/admin-strings.js";
-
-import "./worker-strings.js";
-
-import { createOrganizationHome } from "./organization/home-ui.js";
-
-import { createOrganizationLibrary } from "./organization/library-ui.js";
-
-import {
   createBoardAccess,
   assignableRoles,
   sectionLink,
@@ -449,14 +426,6 @@ import {
 import "./organization/organization.css";
 
 import { EXTRA_ICONS } from "./extra-icons.js";
-
-import { createAI } from "./ai/ai-ui.js";
-
-import { createAccountUI } from "./account-ui.js";
-
-import { createAppsPanel } from "./apps-panel.js";
-
-import { createUserMenu } from "./user-menu.js";
 
 import { createOnboarding } from "./help/onboarding.js";
 
@@ -714,29 +683,11 @@ let boards = [],
   filter = "all",
   search = "",
   librarySort = "recent",
-  cloud = null,
-  cloudIds = new Set(),
-  // Boards the signed-in account keeps in its Puter drive, by the index
-  // read at sign-in; the library marks them.
-  cloudIndex = new Set(),
-  cloudTitles = new Map(),
-  // Boards in Puter by the time of the copy Puter last held as far as this
-  // page knows: every upload first checks that Puter holds nothing newer.
-  cloudStamps = new Map(),
-  // The version of each board's file in Puter that this page last read or
-  // wrote, where Puter tells it: while it is unchanged, no one else has
-  // saved the board, and the check needs no download.
-  cloudVersions = new Map(),
-  // The copy each board's last upload tried to write when its answer was
-  // lost: it may be the one in Puter, and is this page's own.
-  cloudAttempts = new Map(),
-  // Cloud boards with edits awaiting upload, by the time of the latest.
-  pendingCloud = new Map(),
+
   // Personal boards whose latest edits could not be saved on this device,
   // as when storage is full; closing the tab then asks first.
   unsavedLocal = new Set(),
-  cloudTimer,
-  cloudChain = Promise.resolve(),
+
   saveChain = Promise.resolve(),
   // Recovery versions are written apart from boards: a board write queued
   // behind a version write would only start after it, which a closing tab
@@ -1142,8 +1093,7 @@ const features = createFeatures({
   // Guides are reached from the board too, where people invited by link
   // first arrive.
   helpCenter: () => helpCenter.open(),
-  notificationsAvailable: () => organizationHome.available(),
-  notifications: () => organizationHome.notifications(),
+
   setTool,
   focusRegion,
   focusClusters: (box) => focusRegion(box, undefined, true),
@@ -1506,197 +1456,7 @@ const comments = createCommentsUI({
   },
 });
 
-const organization = createOrganization({
-  puter: () => window.puter,
-  call: collaborationCall,
-  deploy,
-  refreshDeployment,
-});
-
-// The Miro migration and the administration console load when first opened.
-// A failed load is retried the next time.
-function lazily(load) {
-  let pending;
-  return () =>
-    (pending ??= load().catch(() => {
-      pending = null;
-      throw Error(
-        t("This feature could not load. Check your connection and try again."),
-      );
-    }));
-}
-
-const migrationHost = lazily(() =>
-  import("./migration/host.js").then(({ createMigrationHost }) =>
-    createMigrationHost(migrationOptions),
-  ),
-);
-
-const migration = { open: async () => (await migrationHost()).open() };
-
-const migrationOptions = {
-  org: organization,
-  puter: () => window.puter,
-  modal,
-  toast,
-  download,
-  addLocalBoard: async (b) => {
-    boards.push(b);
-    try {
-      await local.save(b);
-    } catch (error) {
-      // A board that could not be kept is not shown as if it had been.
-      boards.splice(boards.indexOf(b), 1);
-      throw error;
-    }
-    refreshLibrary();
-  },
-  device: () => commentIdentity.slice("device:".length),
-  removeLocalBoard: async (id) => {
-    const b = boards.find((x) => x.id === id);
-    if (!b) return;
-    b.deletedAt = Date.now();
-    await saveLibrary(b, "deletedAt");
-    refreshLibrary();
-  },
-};
-
-async function openMigration() {
-  try {
-    await connect();
-    if (!organization.allows("miro"))
-      return toast("Your organization has turned off Miro imports.");
-    await migration.open();
-  } catch (error) {
-    toast(error.message || "Could not connect to Puter.");
-  }
-}
-
-const adminLoader = lazily(() =>
-  import("./organization/admin-ui.js").then(({ createAdminConsole }) =>
-    createAdminConsole({
-      org: organization,
-      migrate: openMigration,
-      modal,
-      toast,
-      icon,
-      download,
-      refresh: iconsRefresh,
-      openBoard: (room) => openShared(organization.server, room),
-      changed: () => organizationHome.forgetLists(),
-    }),
-  ),
-);
-
-const adminConsole = {
-  open: (tab) =>
-    adminLoader().then(
-      (admin) => admin.open(tab),
-      (error) => toast(error.message),
-    ),
-};
-
-const organizationLibrary = createOrganizationLibrary({
-  org: organization,
-  modal,
-  toast,
-  icon,
-  refresh: iconsRefresh,
-  // A template from the library becomes a new board on this device.
-  useBoard: async (json, name) => {
-    const b = validateBoard(JSON.parse(json));
-    assertImagePixels(b.items);
-    b.id = uid();
-    for (const key of ["shared", "timer", "deletedAt", "comments"])
-      delete b[key];
-    b.workshop = portableWorkshop(b.workshop);
-    if (!b.workshop) delete b.workshop;
-    b.favorite = false;
-    adoptFrameMembers(b);
-    b.updated = Date.now();
-    b.title = (name || b.title).slice(0, 200);
-    await adoptBoard(b);
-  },
-  canInsert: () => !!current && !isSharedReadOnly(),
-  // A template from the library goes into the open board, like a built-in
-  // one: beside what is there, with its tags.
-  insertBoard: (json) => {
-    const b = validateBoard(JSON.parse(json));
-    assertImagePixels(b.items);
-    return features.insertTemplate(b.items, b.tags, b.planning);
-  },
-  // The open board as this person may see it, without its discussion.
-  shareable: () => {
-    if (!current) return null;
-    const copy = clone(current);
-    facilitation.portableCopy(copy);
-    for (const key of ["shared", "timer", "comments", "favorite", "deletedAt"])
-      delete copy[key];
-    copy.id = uid();
-    return copy;
-  },
-  includeSharedMedia: (copy) => includeSharedMedia(copy),
-});
-
-addCommands(({ add }) => {
-  if (!organization.isMember) return;
-  add(
-    "org-library",
-    "Organization library",
-    "Board",
-    "organization library templates bibliotheque organisation modeles",
-  );
-  add(
-    "org-library-share",
-    "Share to organization library",
-    "Board",
-    "share template library publish partager modele bibliotheque",
-  );
-});
-
-// Notifications are asked for only when opened from a board, never on a
-// timer: hundreds of people asking one worker repeatedly would use up its
-// listing quota.
-addCommands(({ add }) => {
-  if (!organizationHome.available()) return;
-  add(
-    "notifications",
-    "Notifications",
-    "Navigate",
-    "mentions replies assignments tasks inbox alerts mentions reponses taches",
-  );
-});
-
-const organizationHome = createOrganizationHome({
-  org: organization,
-  modal,
-  toast,
-  icon,
-  refresh: iconsRefresh,
-  openShared,
-  // Notifications about shared boards are kept by the servers hosting them.
-  sharedServers: () =>
-    boards
-      .filter((b) => b.shared?.server && !b.deletedAt)
-      .sort((a, b) => (b.updated || 0) - (a.updated || 0))
-      .flatMap((b) => {
-        try {
-          return [workerURL(b.shared.server)];
-        } catch {
-          return [];
-        }
-      }),
-  request: (server, op, data) =>
-    collaborationCall(window.puter, server, { op, ...data }),
-  signedIn: () => !!window.puter?.auth?.isSignedIn?.(),
-  admin: adminConsole,
-  library: () => organizationLibrary.open(),
-  connect: () => connect(),
-  rerender: () => {
-    if (!current) home();
-  },
-});
-
+const organization = { allows: () => true, policy: () => ({}) };
 const boardAccess = createBoardAccess({
   org: organization,
   session: () => collaboration,
@@ -1711,69 +1471,13 @@ const boardAccess = createBoardAccess({
   home: () => home(),
 });
 
-const ai = createAI({
-  org: organization,
-  session: () => collaboration,
-  board: () => current,
-  view: () => facilitation.masked(current),
-  concealed: () => facilitation.concealedIds(),
-  outcomes: () => facilitation.outcomes(),
-  selection: () => selection,
-  modal,
-  toast,
-  icon,
-  mutate,
-  center,
-  select: (ids) => {
-    selectItems(ids);
-    draw();
-  },
-  canEdit: canEditSelection,
-  fileInput,
-  refresh: iconsRefresh,
-  signIn: () => connect(),
-});
-
-const account = createAccountUI({
-  icon,
-  action: (name) => action(name),
-  refresh: iconsRefresh,
-  onMenuOpen: () => appsPanel.close(),
-  onChange: () => appsPanel.syncAccount(),
-});
-
-const appsPanel = createAppsPanel({
-  icon,
-  refresh: iconsRefresh,
-  closeAccountMenu: () => account.close(),
-  accountKey: () => {
-    if (!window.puter?.auth?.isSignedIn?.()) return "";
-    const user = account.user();
-    return user?.uuid || user?.username || appsPanel.PENDING;
-  },
-});
-
-// Where puter.js has <puter-user-menu>, it ends both headers with the Apps
-// launcher and the account, and the two controls above stand down. Its Sign
-// out is the app's, which leaves a shared board and uploads a waiting edit
-// first; a sign-in or sign-out it did by itself is followed.
-const userMenu = createUserMenu({
-  theme: () => theme,
-  signOut: () => action("sign-out"),
-  onSignIn: () => accountSignedIn().catch((e) => toast(e.message)),
-  onSignOut: () => accountSignedOut().catch((e) => toast(e.message)),
-});
-
-const accountCorner = () =>
-  userMenu.active() ? userMenu.markup() : appsPanel.markup() + account.markup();
-
 const altText = createAltText({
   board: () => current,
   view: () => facilitation.masked(current),
   modal,
   mutate,
   toast,
-  ai,
+
   canEdit: canEditSelection,
 });
 
@@ -1781,23 +1485,10 @@ const onboarding = createOnboarding({
   focusCanvas: () => document.querySelector("#canvas")?.focus(),
 });
 
-// Feedback goes to the people who make Whiteboard through Puter's own
-// dialog, so it is offered only where Puter can show it.
-const feedbackAvailable = () =>
-  typeof window.puter?.ui?.showFeedbackDialog === "function";
-
-async function sendFeedback() {
-  if (!feedbackAvailable()) return;
-  // Resolves false when dismissed, and also when a cross-origin isolated
-  // page could not tell, so only a confirmed send is thanked.
-  if (await window.puter.ui.showFeedbackDialog())
-    toast("Thank you for your feedback.");
-}
-
 const helpCenter = createHelpCenter({
   modal,
   icon,
-  feedback: { available: feedbackAvailable, send: sendFeedback },
+  feedback: { available: () => false },
   refresh: iconsRefresh,
   tour: () => startTour(),
   shortcuts: () => help(),
@@ -2169,27 +1860,18 @@ async function followBoardAddress(value) {
   if (origin) {
     pointerUp();
     finishTextEdit();
-    clearTimeout(cloudTimer);
-    if (pendingCloud.has(origin.id)) await sync(clone(origin));
+
     flushNudgeSave();
     await saveChain;
     if (current !== origin || location.href !== value) return;
   }
-  // An invitation joins through the dialog, as it does when the page loads,
-  // even for a board already on this device: it may be for another account,
-  // or renew access that lapsed.
-  if (destination.token) return joinDialog(value);
-  let target = destination.localId
-    ? boards.find((b) => b.id === destination.localId)
-    : boards.find(
-        (b) =>
-          b.shared?.server === destination.server &&
-          b.shared?.room === destination.room,
-      );
-  if (destination.localId && !target) {
+
+  if (!destination.localId) return;
+  let target = boards.find((b) => b.id === destination.localId);
+  if (!target) {
     // Only that board is read, not every board in the library.
     target = await local.get(destination.localId);
-    if (Array.isArray(target?.items)) boards.push(target);
+    if (!target?.shared && Array.isArray(target?.items)) boards.push(target);
     else target = undefined;
   }
   if (location.href !== value) return;
@@ -2198,7 +1880,7 @@ async function followBoardAddress(value) {
       return toast(
         "This board is unavailable on this device. Check your boards or Trash.",
       );
-    return joinDialog(value);
+    return;
   }
   if (current !== target) {
     if (!current) closeDialogs();
@@ -2498,7 +2180,7 @@ function boardCommands(recent = []) {
     recent,
     frames: current ? orderedFrames(visualBoard().items) : [],
     authorsShown: showAuthors,
-    feedback: feedbackAvailable(),
+    feedback: false,
     undo: collaboration
       ? !!collaboration.shared.undo.undoStack.length
       : !!history.past.length,
@@ -2591,7 +2273,6 @@ function selectionToolbarControl() {
     ) || null
   );
 }
-
 
 function openContextMenu(e, keyboard = false) {
   // A right-click elsewhere on the board ends a text edit, keeping what was
@@ -2694,8 +2375,7 @@ async function runCommand(entry) {
     if (!destination) return;
     const origin = current;
     if (origin) {
-      clearTimeout(cloudTimer);
-      if (pendingCloud.has(origin.id)) await sync(clone(origin));
+
       flushNudgeSave();
       await saveChain;
       if (current !== origin) return;
@@ -2958,8 +2638,6 @@ function isSharedReadOnly() {
 function sharedReadOnlyReason() {
   if (collaborationBusy)
     return "Still connecting to the shared board. Try again in a moment.";
-  if (reconnecting && reconnecting === current)
-    return "Cannot reach the shared board. It is view only until it reconnects.";
   if (collaboration?.archived) return "This board is archived and read-only.";
   return collaboration?.access === "view"
     ? "This board is read-only for you. Ask the owner or a facilitator for access to edit or comment."
@@ -3252,7 +2930,7 @@ function applyTheme() {
         ? "dark"
         : "light"
       : theme;
-  userMenu.syncTheme();
+
 }
 
 applyTheme();
@@ -3597,9 +3275,7 @@ function save({ outlined = false } = {}) {
         // nothing about that board's state.
         current?.id === snapshot.id &&
         status(
-          cloudIds.has(snapshot.id)
-            ? "Saving to Puter…"
-            : "Saved on this device",
+          "Saved on this device",
         )
       );
     })
@@ -3615,89 +3291,7 @@ function save({ outlined = false } = {}) {
       if (current?.id === snapshot.id) status("Storage full");
       toast("Could not save locally. Export your board to keep a copy.");
     });
-  if (cloudIds.has(snapshot.id) && !snapshot.shared) {
-    pendingCloud.set(snapshot.id, snapshot.updated);
-    clearTimeout(cloudTimer);
-    cloudTimer = setTimeout(() => sync(snapshot), 1500);
-  }
-}
 
-// Uploads go one at a time, so each one checks Puter's copy after the one
-// before it has landed and recorded its time.
-function sync(snapshot) {
-  return (cloudChain = cloudChain.then(() => upload(snapshot)));
-}
-
-async function upload(snapshot) {
-  // One that waited behind an upload that found a newer copy goes no
-  // further.
-  if (!cloud || !cloudIds.has(snapshot.id)) return;
-  // A save that finishes after another board was opened says nothing
-  // about that board's state.
-  const report = (text) => current?.id === snapshot.id && status(text);
-  let writing = false;
-  try {
-    report("Saving to Puter…");
-    if (cloudStamps.has(snapshot.id)) {
-      // Another device may have saved this board since this page last
-      // read or wrote it; that copy is kept rather than written over.
-      const held = cloudStamps.get(snapshot.id),
-        path = `whiteboard/${snapshot.id}.json`,
-        seen = cloudVersions.get(snapshot.id);
-      const remote =
-        seen && (await cloud.version(path)) === seen
-          ? null
-          : await cloud.read(path).catch(() => null);
-      if (
-        remote &&
-        remote.updated > held &&
-        remote.updated !== cloudAttempts.get(snapshot.id)
-      ) {
-        // This device's copy is not the one in Puter now.
-        cloudStamps.delete(snapshot.id);
-        cloudVersions.delete(snapshot.id);
-        cloudIds.delete(snapshot.id);
-        cloudIndex.delete(snapshot.id);
-        pendingCloud.delete(snapshot.id);
-        report("Newer copy in Puter");
-        renderBoardTag();
-        refreshLibrary();
-        toast("A newer copy of this board is saved in Puter.", {
-          label: "Open newer copy",
-          run: () =>
-            openCloudBoard(
-              { name: `${snapshot.id}.json` },
-              { replace: true },
-            ).catch((e) =>
-              toast(e.message || "Could not open the copy in Puter."),
-            ),
-        });
-        return;
-      }
-    }
-    writing = true;
-    const version = await cloud.save(snapshot);
-    cloudStamps.set(snapshot.id, snapshot.updated);
-    cloudAttempts.delete(snapshot.id);
-    if (version) cloudVersions.set(snapshot.id, version);
-    else cloudVersions.delete(snapshot.id);
-    cloudIndex.add(snapshot.id);
-    if (pendingCloud.get(snapshot.id) <= snapshot.updated)
-      pendingCloud.delete(snapshot.id);
-    report("Saved to Puter");
-  } catch {
-    // A write whose answer was lost may still have landed: the copy in
-    // Puter may be this one, which the next check must not take for
-    // another device's.
-    if (writing) {
-      cloudAttempts.set(snapshot.id, snapshot.updated);
-      cloudVersions.delete(snapshot.id);
-    }
-    report("Cloud save failed");
-    toast(
-      "Cloud save failed. Your local copy is safe. Use Save to Puter to retry.",
-    );
-  }
 }
 
 // A local undo step holds the objects, the tags, and the board's planning
@@ -3887,7 +3481,7 @@ async function home({
       ),
     ].map((canvas) => [canvas.dataset.preview, canvas]),
   );
-  app.innerHTML = `<div class="workspace"><aside class="sidebar"><a class="brand" href="#" aria-label="Whiteboard home">${logo}</a><div class="workspace-label">Personal workspace</div><nav aria-label="Board library"><button data-filter="all" class="nav-item ${filter === "all" ? "active" : ""}">${icon("layout-dashboard")}All boards<span>${libraryFigure(boards.filter((b) => !b.deletedAt).length + cloudOnly().length)}</span></button><button data-filter="favorites" class="nav-item ${filter === "favorites" ? "active" : ""}">${icon("star")}Favorites<span>${libraryFigure(boards.filter((b) => b.favorite && !b.deletedAt).length)}</span></button><button data-filter="trash" class="nav-item ${filter === "trash" ? "active" : ""}">${icon("trash-2")}Trash</button>${organizationHome.notificationsItem()}</nav>${organizationHome.sidebar()}<div class="sidebar-bottom">${window.puter?.auth?.isSignedIn?.() ? "" : `<div class="sidebar-note" role="note">${icon("hard-drive")}<span>${t("Boards stay in this browser until you sign in.")}</span><button class="text-btn" data-action="sign-in">${t("Sign in")}</button></div>`}${feedbackAvailable() ? `<button class="nav-item feedback-item" data-action="feedback">${icon("message-square-heart")}${t("Send feedback")}</button>` : ""}${themeControl(true)}<a class="powered" href="https://developer.puter.com" target="_blank" rel="noopener">Powered by Puter ${icon("arrow-up-right")}</a></div></aside><main class="library"><h1 class="sr-only">Whiteboard</h1><header class="library-top"><span class="crumbs"><span class="crumb-parent">Workspace <span class="slash">/</span></span> <strong>${filter === "trash" ? "Trash" : filter === "favorites" ? "Favorites" : "All boards"}</strong></span><div class="top-right">${button("command", "Command palette (Ctrl/Cmd K)", "commands")}${button("users", "Join shared board", "join-shared")}${button("circle-help", "Help and training", "help-center")}${button("keyboard", "Keyboard shortcuts", "help")}${accountCorner()}</div></header><div class="library-body">${
+  app.innerHTML = `<div class="workspace"><aside class="sidebar"><a class="brand" href="#" aria-label="Whiteboard home">${logo}</a><div class="workspace-label">Personal workspace</div><nav aria-label="Board library"><button data-filter="all" class="nav-item ${filter === "all" ? "active" : ""}">${icon("layout-dashboard")}All boards<span>${libraryFigure(boards.filter((b) => !b.deletedAt).length)}</span></button><button data-filter="favorites" class="nav-item ${filter === "favorites" ? "active" : ""}">${icon("star")}Favorites<span>${libraryFigure(boards.filter((b) => b.favorite && !b.deletedAt).length)}</span></button><button data-filter="trash" class="nav-item ${filter === "trash" ? "active" : ""}">${icon("trash-2")}Trash</button></nav><div class="sidebar-bottom">${themeControl(true)}</div></aside><main class="library"><h1 class="sr-only">Whiteboard</h1><header class="library-top"><span class="crumbs"><span class="crumb-parent">Workspace <span class="slash">/</span></span> <strong>${filter === "trash" ? "Trash" : filter === "favorites" ? "Favorites" : "All boards"}</strong></span><div class="top-right">${button("command", "Command palette (Ctrl/Cmd K)", "commands")}${button("circle-help", "Help and training", "help-center")}${button("keyboard", "Keyboard shortcuts", "help")}</div></header><div class="library-body">${
     filter === "trash"
       ? ""
       : `<section aria-labelledby="start-heading"><div class="section-heading"><h2 id="start-heading">Start with a little inspiration</h2><button class="text-btn" data-action="templates">Browse all templates ${icon("arrow-up-right")}</button></div><div class="templates">${featuredTemplates()
@@ -3896,13 +3490,10 @@ async function home({
               `<button class="template" data-template="${key}"><div class="template-art art-${key}">${key === "blank" ? `<span class="blank-plus">${icon("plus")}</span>` : preview(key === "blank" ? board("") : fromTemplate(key, language), { ink: "#30342f" })}</div><div class="template-caption"><span class="template-icon">${icon(ic)}</span><span><strong>${title}</strong><small>${sub}</small></span>${icon("arrow-up-right")}</div></button>`,
           )
           .join("")}</div></section>`
-  }<section class="boards-section" aria-labelledby="boards-heading"><div class="boards-heading"><div><h2 id="boards-heading">${filter === "trash" ? "Trash" : filter === "favorites" ? "Favorite boards" : "Your boards"} <span class="count">${libraryFigure(libraryCount())}</span></h2></div><button class="primary" data-action="new">${icon("plus")}New board</button></div><div class="board-filters"><label class="search">${icon("search")}<input id="search" type="search" aria-label="Search boards" placeholder="Search your boards" value="${escape(search)}"><button type="button" class="icon-btn search-clear" aria-label="Clear search" title="Clear search" ${search ? "" : "hidden"}>${icon("x")}</button></label><label class="sort">${icon("arrow-down-wide-narrow")}<select id="sort" aria-label="Sort boards"><option value="recent">Last edited</option><option value="name" ${librarySort === "name" ? "selected" : ""}>Name</option></select></label>${filter === "trash" ? "" : button("upload", "Import board file", "import") + button("import", "Migrate from Miro", "migrate-miro")}<div class="view-toggle" role="group" aria-label="Board layout">${button("layout-grid", "Grid view", "view-grid", `aria-pressed="${libraryView === "grid"}"`)}${button("list", "List view", "view-list", `aria-pressed="${libraryView === "list"}"`)}</div></div><p id="library-results" class="sr-only" role="status"></p><div class="board-list-head" aria-hidden="true"><span>Name</span><span>Objects</span><span>Last edited</span><span>Location</span></div><div id="board-grid" class="board-grid ${libraryView === "list" ? "is-list" : ""}"></div></section><footer class="library-footer"><button class="text-btn" data-action="help">Keyboard shortcuts ${icon("arrow-up-right")}</button></footer></div></main></div>`;
+  }<section class="boards-section" aria-labelledby="boards-heading"><div class="boards-heading"><div><h2 id="boards-heading">${filter === "trash" ? "Trash" : filter === "favorites" ? "Favorite boards" : "Your boards"} <span class="count">${libraryFigure(libraryCount())}</span></h2></div><button class="primary" data-action="new">${icon("plus")}New board</button></div><div class="board-filters"><label class="search">${icon("search")}<input id="search" type="search" aria-label="Search boards" placeholder="Search your boards" value="${escape(search)}"><button type="button" class="icon-btn search-clear" aria-label="Clear search" title="Clear search" ${search ? "" : "hidden"}>${icon("x")}</button></label><label class="sort">${icon("arrow-down-wide-narrow")}<select id="sort" aria-label="Sort boards"><option value="recent">Last edited</option><option value="name" ${librarySort === "name" ? "selected" : ""}>Name</option></select></label>${filter === "trash" ? "" : button("upload", "Import board file", "import")}<div class="view-toggle" role="group" aria-label="Board layout">${button("layout-grid", "Grid view", "view-grid", `aria-pressed="${libraryView === "grid"}"`)}${button("list", "List view", "view-list", `aria-pressed="${libraryView === "list"}"`)}</div></div><p id="library-results" class="sr-only" role="status"></p><div class="board-list-head" aria-hidden="true"><span>Name</span><span>Objects</span><span>Last edited</span><span>Location</span></div><div id="board-grid" class="board-grid ${libraryView === "list" ? "is-list" : ""}"></div></section><footer class="library-footer"><button class="text-btn" data-action="help">Keyboard shortcuts ${icon("arrow-up-right")}</button></footer></div></main></div>`;
   renderCards();
   bindShared();
-  account.bind();
-  appsPanel.bind();
-  userMenu.bind();
-  organizationHome.bind();
+
   document
     .querySelector('[data-filter="organization"]')
     ?.classList.toggle("active", filter === "organization");
@@ -3921,7 +3512,7 @@ async function home({
       // on the organization's space chosen.
       if (!current && document.activeElement === document.body)
         (
-          organizationHome.chosenSpace() ||
+
           document.querySelector(`[data-filter="${filter}"]`)
         )?.focus();
     };
@@ -4014,14 +3605,13 @@ function libraryFigure(n) {
   return new Intl.NumberFormat(language === "zh" ? "zh-CN" : language === "fr" ? "fr-CA" : "en-CA").format(n);
 }
 
-// How many boards the chosen list holds, those only in Puter included.
 function libraryCount() {
   return (
     boards.filter(
       (b) =>
         (filter === "trash" ? !!b.deletedAt : !b.deletedAt) &&
         (filter !== "favorites" || b.favorite),
-    ).length + (filter === "all" ? cloudOnly().length : 0)
+    ).length
   );
 }
 
@@ -4031,27 +3621,13 @@ function refreshLibrary() {
   if (current || !document.querySelector("#board-grid")) return;
   const live = boards.filter((b) => !b.deletedAt);
   document.querySelector('[data-filter="all"] > span:last-child').textContent =
-    libraryFigure(live.length + cloudOnly().length);
+    libraryFigure(live.length);
   document.querySelector(
     '[data-filter="favorites"] > span:last-child',
   ).textContent = libraryFigure(live.filter((b) => b.favorite).length);
   document.querySelector("#boards-heading .count").textContent =
     libraryFigure(libraryCount());
   if (filter !== "organization") renderCards();
-}
-
-// The account's boards in Puter that are not on this device yet, which the
-// library lists and counts with the boards here.
-function cloudOnly() {
-  const here = new Set(boards.map((b) => b.id));
-  return [...cloudTitles].filter(([id]) => !here.has(id));
-}
-
-// Cards for boards in the account's Puter drive that are not on this device.
-// The card of a board in the account's Puter drive that is not on this
-// device.
-function cloudCard({ id, title }, n) {
-  return `<article class="board-card cloud-card"><button class="board-open" data-open-cloud="${escape(id)}" aria-label="Open ${escape(title)}" aria-describedby="cloud-card-${n}-meta"><div class="board-preview"><span class="empty-preview">${icon("cloud")}<span>${t("Open from Puter")}</span></span></div><div class="board-info"><h3>${escape(title)}</h3><p id="cloud-card-${n}-meta"><span class="meta-count"></span><span class="meta-date">${t("Not on this device yet")}</span></p><span class="card-storage" data-storage="cloud">${icon("cloud")}${t("Saved to Puter")}</span></div></button></article>`;
 }
 
 // A card's badge says where the board is kept, in the words the open
@@ -4063,22 +3639,7 @@ function storageBadge(b) {
 }
 
 function renderCards() {
-  if (filter === "organization") {
-    document.querySelector(".board-filters")?.setAttribute("hidden", "");
-    const heading = document.querySelector("#boards-heading");
-    if (heading) {
-      // The organization view counts its own results below the filters.
-      heading.firstChild.textContent = t("Organization boards");
-      heading.querySelector(".count")?.setAttribute("hidden", "");
-    }
-    const crumb = document.querySelector(".library-top strong");
-    if (crumb) crumb.textContent = t("Organization boards");
-    // The organization's cards have their own layout; the personal list
-    // view, whose toggle is hidden here, does not apply to them.
-    const grid = document.querySelector("#board-grid");
-    grid.classList.remove("is-list");
-    return organizationHome.renderBoards(grid);
-  }
+
   const words = searchWords(),
     matches = libraryMatches(words),
     list = matches.slice(0, libraryShown);
@@ -4099,7 +3660,7 @@ function renderCards() {
           // read as the description. A shared board's card shows what its
           // workshop lets this person see there.
           (b, n) => {
-            if (b.cloud) return cloudCard(b, n);
+
             const shown = cardView(b),
               found = words.length ? libraryFound(b, words) : "";
             return `<article class="board-card"><button class="board-open" data-open="${escape(b.id)}" aria-label="${b.deletedAt ? "Restore or delete" : "Open"} ${escape(b.title)}" aria-describedby="board-card-${n}-meta${found ? ` board-card-${n}-found` : ""}"><div class="board-preview">${shown.items.length ? preview(shown) : `<span class="empty-preview">${icon("pencil-ruler")}<span>A world of possibility</span></span>`}</div><div class="board-info"><h3 data-user-content title="${escape(b.title)}">${escape(b.title)}</h3><p id="board-card-${n}-meta"><span class="meta-count">${plural(shown.items.length, "{count} object", "{count} objects")}</span> <span class="meta-sep">·</span> <span class="meta-date">${b.deletedAt ? t("Deleted {date}").replace("{date}", cardDate(b.deletedAt)) : cardDate(b.updated)}</span></p>${found ? `<p class="card-found" id="board-card-${n}-found">${found}</p>` : ""}${storageBadge(b)}</div></button>${b.deletedAt ? "" : `<button class="favorite ${b.favorite ? "is-favorite" : ""}" data-favorite="${escape(b.id)}" aria-label="Favorite ${escape(b.title)}" aria-pressed="${!!b.favorite}">${icon("star")}</button>`}<button class="card-more" data-more="${escape(b.id)}" aria-label="Options for ${escape(b.title)}" aria-haspopup="dialog">${icon("ellipsis")}</button></article>`;
@@ -4146,24 +3707,6 @@ function renderCards() {
         await openBoard(b);
         if (query && current === b && !document.querySelector("dialog[open]"))
           openBoardSearch(query);
-      }),
-  );
-  document.querySelectorAll("[data-open-cloud]").forEach(
-    (el) =>
-      (el.onclick = async () => {
-        const id = el.dataset.openCloud,
-          done = busy(el);
-        try {
-          await connect();
-          await openCloudBoard({
-            name: id + ".json",
-            title: cloudTitles.get(id),
-          });
-        } catch (e) {
-          toast(e.message || "Could not open cloud board.");
-        } finally {
-          done();
-        }
       }),
   );
   document.querySelectorAll("[data-favorite]").forEach(
@@ -4252,9 +3795,7 @@ function libraryContent(b) {
 // The boards of the chosen list that match the search, in the chosen
 // order: those whose names match first, a name that is the search or
 // begins with it before others, then those matched by content. All boards
-// include those the account keeps in Puter that are not on this device
-// yet (`cloud`), in name order among the others; with no date to go by,
-// they follow the others by last edit.
+
 function libraryMatches(words = searchWords()) {
   const listed = boards
     .filter(
@@ -4262,17 +3803,13 @@ function libraryMatches(words = searchWords()) {
         (filter === "trash" ? !!b.deletedAt : !b.deletedAt) &&
         (filter !== "favorites" || b.favorite),
     )
-    .concat(
-      filter === "all"
-        ? cloudOnly().map(([id, title]) => ({ id, title, cloud: true }))
-        : [],
-    )
+
     .sort(
       librarySort === "name"
         ? (a, b) => compareNames(a.title, b.title)
         : (a, b) =>
-            !!a.cloud - !!b.cloud ||
-            (a.cloud ? compareNames(a.title, b.title) : b.updated - a.updated),
+
+            b.updated - a.updated,
     );
   if (!words.length) return listed;
   const query = words.join(" "),
@@ -4284,7 +3821,7 @@ function libraryMatches(words = searchWords()) {
     if (!rest.length) {
       const name = title.split(/\s+/).filter(Boolean).join(" ");
       named[name === query ? 0 : name.startsWith(query) ? 1 : 2].push(b);
-    } else if (!b.cloud) {
+    } else {
       const { text } = libraryContent(b);
       if (rest.every((word) => text.includes(word))) holding.push(b);
     }
@@ -4379,9 +3916,6 @@ async function newBoard(template = "blank") {
   return creatingBoard;
 }
 
-// A new board opens even when this device could not store it, with the
-// notice its later edits would give, so it can be exported or saved to
-// Puter rather than silently kept in memory alone.
 async function adoptBoard(b) {
   boards.push(b);
   try {
@@ -4426,25 +3960,9 @@ async function openBoard(b, { keepAddress = false } = {}) {
     return;
   }
   if ((await leaveCollaboration()) === false) return;
-  // An edit of the board being left that still waits for its upload goes
-  // now; the next board's saves would otherwise discard the upload timer.
-  if (current && pendingCloud.has(current.id)) {
-    clearTimeout(cloudTimer);
-    sync(clone(current));
-  }
+
   current = b;
-  // A board the account keeps in Puter goes on being saved there, as it
-  // was before the page was reloaded.
-  if (
-    !b.shared &&
-    !cloudIds.has(b.id) &&
-    cloudIndex.has(b.id) &&
-    window.puter?.auth?.isSignedIn?.()
-  ) {
-    cloudIds.add(b.id);
-    cloudStamps.set(b.id, b.updated);
-    cloudVersions.delete(b.id);
-  }
+
   if (!keepAddress) address();
   commandPalette.recordBoard(b.id);
   exportRegion = null;
@@ -4455,12 +3973,7 @@ async function openBoard(b, { keepAddress = false } = {}) {
   tool = "select";
   view = { x: 110, y: 85, z: 1 };
   status.board = null;
-  // A board still being shared stays read-only until the shared copy,
-  // made from it as it was, takes over; edits meanwhile would be lost.
-  if (sharing && !sharing.done && sharing.target === b) {
-    collaborationBusy = true;
-    status("Setting up sharing…");
-  }
+
   editor();
   if (b.items.length) fit();
   if (!b.shared) restoreTextDraft(b);
@@ -4468,39 +3981,7 @@ async function openBoard(b, { keepAddress = false } = {}) {
   // and a screen reader start on it rather than at the top of the page.
   if (!document.activeElement || document.activeElement === document.body)
     document.querySelector("#canvas")?.focus({ preventScroll: true });
-  if (b.shared && !collaboration) await connectShared(b);
-}
 
-// A shared board that could not connect, as during a short outage or a rush
-// of people joining, tries again by itself, at once when the browser is
-// back online; access that was refused is not tried again.
-let cancelReconnect = () => {},
-  // The shared board waiting to try again, view only meanwhile.
-  reconnecting = null;
-
-function connectShared(b, attempt = 0) {
-  cancelReconnect();
-  return startCollaboration(b).catch((e) => {
-    if (current !== b) return;
-    collaborationBusy = false;
-    if (!attempt) toast(e.message);
-    if (e.status && e.status < 500 && ![408, 429].includes(e.status)) return;
-    reconnecting = b;
-    status("Cannot reach the shared board · retrying · view only");
-    const retry = () => {
-      cancelReconnect();
-      if (current === b && b.shared && (!collaboration || collaboration.closed))
-        connectShared(b, attempt + 1);
-    };
-    const timer = setTimeout(retry, Math.min(60000, 5000 * 2 ** attempt));
-    window.addEventListener("online", retry);
-    cancelReconnect = () => {
-      clearTimeout(timer);
-      window.removeEventListener("online", retry);
-      reconnecting = null;
-      cancelReconnect = () => {};
-    };
-  });
 }
 
 const tools = [
@@ -4638,11 +4119,9 @@ function editor() {
   // controls in the order they are laid out: header, top row, rail, then the
   // zoom controls at the bottom. Comment pins and link badges, which can
   // number hundreds, come after all of them.
-  app.innerHTML = `<main class="editor"><h1 id="board-heading" class="sr-only" data-user-content>${escape(current.title)}</h1><p id="board-announcer" class="sr-only" role="status" aria-live="polite"></p><header class="editor-header"><div class="editor-heading">${button("arrow-left", "Back to boards", "home")}<span class="mini-brand">${brandImage}</span><div><input id="board-title" aria-label="Board name" maxlength="200" value="${escape(current.title)}"><span id="save-state" role="status" aria-live="polite" title="${saveState}"${saveTone ? ` data-tone="${saveTone}"` : ""}>${saveState}</span></div></div><div class="editor-actions">${button("command", "Command palette (Ctrl/Cmd K)", "commands")}<details class="preferences"><summary class="icon-btn" aria-label="${t("Preferences")}" title="${t("Preferences")}">${icon("settings-2")}</summary><div class="preferences-menu" role="group" aria-label="${t("Preferences")}">${themeControl(true)}${current.shared ? `<label class="preferences-check"><input type="checkbox" id="show-authors" ${showAuthors ? "checked" : ""}><span>${t("Show sticky note authors")}</span></label>` : ""}${navigator.maxTouchPoints > 0 ? `<label class="preferences-check"><input type="checkbox" id="pen-only" ${penOnly ? "checked" : ""}><span>${t("After a pen, fingers only move the board")}</span></label>` : ""}</div></details>${button(boardStorage(current) === "cloud" ? "cloud-check" : "cloud-upload", cloudSaveLabel(current), "cloud-save", `data-storage="${boardStorage(current)}"`)}${button("history", "Version history (Ctrl/Cmd Alt/Option Shift H)", "history")}${button("download", "Export board", "export")}${button("ellipsis", "More tools", "more-tools")}<button class="primary share-button" data-action="share" aria-label="Share board">${icon("users")}<span>Share</span></button>${accountCorner()}</div></header><div class="canvas-wrap"><canvas id="canvas" role="img" aria-label="Whiteboard canvas. Use Board objects to select and edit objects with the keyboard." tabindex="0"></canvas><div id="hover-outline" class="hover-outline" aria-hidden="true" hidden></div><div id="board-outline" class="sr-only" role="group" aria-label="Canvas objects" aria-describedby="board-outline-hint"></div><p id="board-outline-hint" class="sr-only">Arrow keys, Home and End move between objects. Page Down and Page Up move to the next or previous frame.</p><div class="canvas-top"><span class="board-tag" data-storage="${boardStorage(current)}" title="${escape(storageLabel(current))}">${storageTag(current)}</span><button class="participants" data-action="participants" hidden></button><div class="canvas-navigation"><button type="button" class="icon-btn live-access" data-action="live" aria-label="${t("Live reactions and raise hand")}" title="${t("Live reactions and raise hand")}" aria-haspopup="dialog" aria-controls="live-popover" aria-expanded="false" hidden>${icon("smile-plus")}</button>${button("tags", "Tags", "tags", 'id="tag-access" hidden')}${button("columns-3", "Table cells", "table-cells", 'id="table-cell-access" hidden')}${button("arrow-up-right", "Object link", "object-link", 'id="object-link-access" hidden')}${button("link", "Text links", "text-links", 'id="text-link-access" hidden')}<button type="button" class="icon-btn timer-access" data-action="timer" data-timer-access aria-label="${t("Timer")}" title="${t("Timer")}" aria-controls="workshop-timer" aria-expanded="false">${icon("timer")}<span class="timer-badge" hidden></span></button><button type="button" class="icon-btn facilitation-access" data-action="facilitation" aria-label="${t("Facilitation")}" title="${t("Facilitation")}" aria-controls="facilitation-panel" aria-expanded="false">${icon("vote")}</button>${button("sparkles", "AI assistant", "ai")}${button("message-square", "Comments", "comments", 'aria-expanded="false" aria-controls="comments-panel"')}${button("search", "Find on board (Ctrl/Cmd F)", "board-search", 'aria-expanded="false" aria-controls="board-search"')}${button("map", "Minimap (M)", "minimap", 'aria-controls="minimap" aria-expanded="false" aria-pressed="false"')}${button("scan", "Frames and navigation", "frames", 'aria-expanded="false" aria-controls="frames-panel"')}${button("list", "Board objects", "objects")}${button("presentation", "Presentation", "present")}</div></div><div class="left-rail"><div class="tools panel" role="toolbar" aria-label="Drawing tools">${tools.map(([key, ic, label, shortcut]) => button(ic, `${label} (${shortcut})`, `tool-${key}`, `aria-pressed="${tool === key}"`)).join("")}<span class="tool-divider"></span>${button("layout-template", "Templates", "templates")}${button("shapes", "Shapes (S)", "shapes")}${button("image-plus", "Add image", "image")}${button("circle-plus", "Add content", "add-content", 'aria-haspopup="dialog"')}</div><div class="panel history-tools">${button("undo-2", "Undo (Ctrl/Cmd Z)", "undo")}${button("redo-2", "Redo (Ctrl/Cmd Shift Z)", "redo")}${button("magnet", "Snap to objects", "toggle-snapping", `aria-pressed="${snapping}"`)}</div></div><div class="drop-hint" aria-hidden="true"><strong>Drop content here</strong><span>Images, files, text, and links</span></div><div id="selection-tools" class="selection-tools panel" role="toolbar" aria-label="${t("Selection tools")}" hidden></div><div id="quick-ports" role="group" hidden></div><section id="minimap" class="minimap panel" hidden></section><div class="canvas-bottom"><span id="tool-hint" class="tool-hint">Select and move · Double-click to edit · Space to pan</span><div class="panel zoom-tools">${button("maximize", "Fit board to screen", "fit")}<span class="tool-divider"></span>${button("minus", "Zoom out", "zoom-out")}<button class="zoom-label" data-action="reset-zoom" title="Reset zoom to 100 percent">100%</button>${button("plus", "Zoom in", "zoom-in")}<span class="tool-divider"></span>${button("circle-help", "Help and training", "help-center")}</div></div><div id="object-link-badges" class="object-link-badges" role="group" aria-label="Object links"></div><div id="comment-pins" class="comment-pins" role="group" aria-label="Board comments"></div></div></main>`;
+  app.innerHTML = `<main class="editor"><h1 id="board-heading" class="sr-only" data-user-content>${escape(current.title)}</h1><p id="board-announcer" class="sr-only" role="status" aria-live="polite"></p><header class="editor-header"><div class="editor-heading">${button("arrow-left", "Back to boards", "home")}<span class="mini-brand">${brandImage}</span><div><input id="board-title" aria-label="Board name" maxlength="200" value="${escape(current.title)}"><span id="save-state" role="status" aria-live="polite" title="${saveState}"${saveTone ? ` data-tone="${saveTone}"` : ""}>${saveState}</span></div></div><div class="editor-actions">${button("command", "Command palette (Ctrl/Cmd K)", "commands")}<details class="preferences"><summary class="icon-btn" aria-label="${t("Preferences")}" title="${t("Preferences")}">${icon("settings-2")}</summary><div class="preferences-menu" role="group" aria-label="${t("Preferences")}">${themeControl(true)}${current.shared ? `<label class="preferences-check"><input type="checkbox" id="show-authors" ${showAuthors ? "checked" : ""}><span>${t("Show sticky note authors")}</span></label>` : ""}${navigator.maxTouchPoints > 0 ? `<label class="preferences-check"><input type="checkbox" id="pen-only" ${penOnly ? "checked" : ""}><span>${t("After a pen, fingers only move the board")}</span></label>` : ""}</div></details>${button("history", "Version history (Ctrl/Cmd Alt/Option Shift H)", "history")}${button("download", "Export board", "export")}${button("ellipsis", "More tools", "more-tools")}${themeControl(true)}</div></header><div class="canvas-wrap"><canvas id="canvas" role="img" aria-label="Whiteboard canvas. Use Board objects to select and edit objects with the keyboard." tabindex="0"></canvas><div id="hover-outline" class="hover-outline" aria-hidden="true" hidden></div><div id="board-outline" class="sr-only" role="group" aria-label="Canvas objects" aria-describedby="board-outline-hint"></div><p id="board-outline-hint" class="sr-only">Arrow keys, Home and End move between objects. Page Down and Page Up move to the next or previous frame.</p><div class="canvas-top"><span class="board-tag" data-storage="${boardStorage(current)}" title="${escape(storageLabel(current))}">${storageTag(current)}</span><button class="participants" data-action="participants" hidden></button><div class="canvas-navigation"><button type="button" class="icon-btn live-access" data-action="live" aria-label="${t("Live reactions and raise hand")}" title="${t("Live reactions and raise hand")}" aria-haspopup="dialog" aria-controls="live-popover" aria-expanded="false" hidden>${icon("smile-plus")}</button>${button("tags", "Tags", "tags", 'id="tag-access" hidden')}${button("columns-3", "Table cells", "table-cells", 'id="table-cell-access" hidden')}${button("arrow-up-right", "Object link", "object-link", 'id="object-link-access" hidden')}${button("link", "Text links", "text-links", 'id="text-link-access" hidden')}<button type="button" class="icon-btn timer-access" data-action="timer" data-timer-access aria-label="${t("Timer")}" title="${t("Timer")}" aria-controls="workshop-timer" aria-expanded="false">${icon("timer")}<span class="timer-badge" hidden></span></button><button type="button" class="icon-btn facilitation-access" data-action="facilitation" aria-label="${t("Facilitation")}" title="${t("Facilitation")}" aria-controls="facilitation-panel" aria-expanded="false">${icon("vote")}</button>${button("message-square", "Comments", "comments", 'aria-expanded="false" aria-controls="comments-panel"')}${button("search", "Find on board (Ctrl/Cmd F)", "board-search", 'aria-expanded="false" aria-controls="board-search"')}${button("map", "Minimap (M)", "minimap", 'aria-controls="minimap" aria-expanded="false" aria-pressed="false"')}${button("scan", "Frames and navigation", "frames", 'aria-expanded="false" aria-controls="frames-panel"')}${button("list", "Board objects", "objects")}${button("presentation", "Presentation", "present")}</div></div><div class="left-rail"><div class="tools panel" role="toolbar" aria-label="Drawing tools">${tools.map(([key, ic, label, shortcut]) => button(ic, `${label} (${shortcut})`, `tool-${key}`, `aria-pressed="${tool === key}"`)).join("")}<span class="tool-divider"></span>${button("layout-template", "Templates", "templates")}${button("shapes", "Shapes (S)", "shapes")}${button("image-plus", "Add image", "image")}${button("circle-plus", "Add content", "add-content", 'aria-haspopup="dialog"')}</div><div class="panel history-tools">${button("undo-2", "Undo (Ctrl/Cmd Z)", "undo")}${button("redo-2", "Redo (Ctrl/Cmd Shift Z)", "redo")}${button("magnet", "Snap to objects", "toggle-snapping", `aria-pressed="${snapping}"`)}</div></div><div class="drop-hint" aria-hidden="true"><strong>Drop content here</strong><span>Images, files, text, and links</span></div><div id="selection-tools" class="selection-tools panel" role="toolbar" aria-label="${t("Selection tools")}" hidden></div><div id="quick-ports" role="group" hidden></div><section id="minimap" class="minimap panel" hidden></section><div class="canvas-bottom"><span id="tool-hint" class="tool-hint">Select and move · Double-click to edit · Space to pan</span><div class="panel zoom-tools">${button("maximize", "Fit board to screen", "fit")}<span class="tool-divider"></span>${button("minus", "Zoom out", "zoom-out")}<button class="zoom-label" data-action="reset-zoom" title="Reset zoom to 100 percent">100%</button>${button("plus", "Zoom in", "zoom-in")}<span class="tool-divider"></span>${button("circle-help", "Help and training", "help-center")}</div></div><div id="object-link-badges" class="object-link-badges" role="group" aria-label="Object links"></div><div id="comment-pins" class="comment-pins" role="group" aria-label="Board comments"></div></div></main>`;
   bindShared();
-  account.bind();
-  appsPanel.bind();
-  userMenu.bind();
+
   workshopTimer.bind();
   facilitation.bind(document.querySelector(".canvas-wrap"));
   attention.bind(document.querySelector(".canvas-wrap"));
@@ -4767,7 +4246,6 @@ function mindTargetText(text) {
     end--;
   return text.slice(0, end);
 }
-
 
 // Board coordinates end at ±1,000,000, so the view's center stays within
 // them and what is placed in view lands on the board.
@@ -7795,7 +7273,7 @@ document.addEventListener("focusin", (e) => {
 // Back in the library after a while away, its notification count is asked
 // again, at most once a minute.
 const refreshNotificationBadge = () => {
-  if (!current && !document.hidden) organizationHome.refreshBadge();
+
 };
 
 window.addEventListener("focus", refreshNotificationBadge);
@@ -7814,7 +7292,6 @@ document.addEventListener("visibilitychange", () => {
     finishTextEdit();
   }
 });
-
 
 // How far from a line, stroke or frame edge a press still finds it: a
 // finger covers more of the board than a pointer.
@@ -10831,7 +10308,6 @@ function titleWithSuffix(title, suffix) {
   return title.slice(0, end) + suffix;
 }
 
-
 async function importBoard(file) {
   try {
     // Any board this app can export fits: a browser cannot write a larger
@@ -10892,7 +10368,6 @@ function imageInput() {
     { multiple: true },
   );
 }
-
 
 async function leaveCollaboration() {
   collaborationAttempt++;
@@ -11030,8 +10505,7 @@ const accessKey = () =>
 // The tag over the canvas names the board's kind. It follows sharing along
 // with the controls, so a board being shared is not called personal once
 // its name can be edited again.
-// Where a board is kept: on the shared server, in the account's Puter
-// drive, or on this device alone.
+
 // A card's date: the day, with its year when that is not this year, so an
 // old board is not mistaken for one edited this spring.
 function cardDate(updated) {
@@ -11048,14 +10522,13 @@ function cardDate(updated) {
 function boardStorage(b) {
   return b.shared
     ? "shared"
-    : cloudIds.has(b.id) || (!b.shared && cloudIndex.has(b.id))
-      ? "cloud"
-      : "device";
+
+    : "device";
 }
 
 const STORAGE_TAGS = {
   shared: ["users", "Shared board"],
-  cloud: ["cloud", "Saved to Puter"],
+
   device: ["hard-drive", "On this device"],
 };
 
@@ -11090,19 +10563,8 @@ function storageTag(b) {
 }
 
 // The status a board shows when it opens, before any save of this visit.
-function savedStatus(b) {
-  return boardStorage(b) === "cloud"
-    ? "Saved to Puter"
-    : "Saved on this device";
-}
-
-// The header's cloud button says whether the board is already in Puter.
-function cloudSaveLabel(b) {
-  return b.shared
-    ? "Save shared changes now"
-    : boardStorage(b) === "cloud"
-      ? "Saved to Puter · Save again"
-      : "Save to Puter";
+function savedStatus() {
+  return "Saved on this device";
 }
 
 function renderBoardTag() {
@@ -11120,15 +10582,7 @@ function renderBoardTag() {
     tag.title = storageLabel(current);
     changed = true;
   }
-  const save = document.querySelector('[data-action="cloud-save"]');
-  if (save && save.dataset.storage !== kind) {
-    save.dataset.storage = kind;
-    const label = t(cloudSaveLabel(current));
-    save.setAttribute("aria-label", label);
-    save.title = label;
-    save.innerHTML = icon(kind === "cloud" ? "cloud-check" : "cloud-upload");
-    changed = true;
-  }
+
   if (changed) iconsRefresh();
 }
 
@@ -11402,965 +10856,6 @@ function refreshBoardMembers() {
     .catch(() => {});
 }
 
-async function startCollaboration(target, token, localTimer) {
-  if (collaboration) {
-    if ((await leaveCollaboration()) === false)
-      throw Error(t("Local recovery failed. Keep this tab open."));
-    // Reconnecting keeps the board open, so the live cursors and follow
-    // controls that leaving removed come back.
-    const wrap = current === target && document.querySelector(".canvas-wrap");
-    if (wrap) {
-      presenceLayer = new PresenceLayer(wrap);
-      attention.bind(wrap);
-    }
-  }
-  const attempt = ++collaborationAttempt;
-  // Opening it again sends what was left.
-  unsentBoards.delete(target.shared.room);
-  collaborationBusy = true;
-  renderParticipants();
-  status("Connecting to shared board…");
-  try {
-    await connect();
-    const user = await window.puter.auth.getUser();
-    if (current !== target || attempt !== collaborationAttempt) return;
-    const session = new CollaborationSession({
-      puter: window.puter,
-      ...target.shared,
-      user,
-      changed: (board) => {
-        if (collaboration !== session || current !== target) return;
-        const before = collaborationRendered;
-        const next = before ? rebase(target, before, board) : board;
-        if (collaborationLastSaved && before)
-          collaborationLastSaved = rebase(
-            collaborationLastSaved,
-            before,
-            board,
-          );
-        else collaborationLastSaved = sharedCopy(next);
-        collaborationRendered = sharedCopy(board);
-        contentVersion++;
-        target.title = next.title;
-        target.tags = next.tags;
-        target.timer = next.timer;
-        target.planning = next.planning;
-        if (next.workshop) target.workshop = next.workshop;
-        else delete target.workshop;
-        if (next.comments) target.comments = next.comments;
-        const existing = new Map(target.items.map((item) => [item.id, item]));
-        target.items = next.items.map((item) => {
-          const previous = existing.get(item.id);
-          if (!previous) return item;
-          if (
-            JSON.stringify(previous.textRuns) ===
-              JSON.stringify(item.textRuns) &&
-            item.textRuns
-          )
-            item.textRuns = previous.textRuns;
-          if (
-            JSON.stringify(previous.textBlocks) ===
-              JSON.stringify(item.textBlocks) &&
-            item.textBlocks
-          )
-            item.textBlocks = previous.textBlocks;
-          for (const key of Object.keys(previous))
-            if (!(key in item)) delete previous[key];
-          return Object.assign(previous, item);
-        });
-        target.updated = Date.now();
-        // Remembered so a copy made from the library, while the board is
-        // closed, keeps what this person may see as a facilitator.
-        if (target.shared) target.shared.role = session.role;
-        if (editing) {
-          const item = target.items.find((i) => i.id === editing.item.id);
-          // Locked meanwhile, by someone or a facilitator's lock: typing
-          // stops, after what was typed until now reaches the others.
-          const locked = item && hasLocked(target.items, new Set([item.id]));
-          if (item && !locked) editing.item = item;
-          else {
-            const focused = editing.input.contains(document.activeElement);
-            // Deleted meanwhile, the object takes what was typed with it;
-            // the person is told, by whom when that is known, and may
-            // copy their text before it is gone.
-            const deleted = !item && {
-              by: editingDeletedBy(session),
-              text: editing.input.value.trim() ? editing.input.value : "",
-            };
-            editing.unbind?.();
-            editing.input.destroy();
-            editing.input.remove();
-            editing.hint.remove();
-            editing = null;
-            sendPresence();
-            if (focused)
-              document.querySelector("#canvas")?.focus({ preventScroll: true });
-            if (locked)
-              toast(
-                facilitation.frozen() ||
-                  "Someone locked this object while you were editing it.",
-              );
-            if (deleted)
-              toast(
-                deleted.by
-                  ? t(
-                      "{name} deleted this object while you were editing it.",
-                    ).replace("{name}", deleted.by)
-                  : "This object was deleted by someone else while you were editing it.",
-                deleted.text && {
-                  label: t("Copy text"),
-                  run: () =>
-                    navigator.clipboard.writeText(deleted.text).then(
-                      () => toast("Text copied."),
-                      () => toast("Could not copy the text."),
-                    ),
-                },
-              );
-          }
-        }
-        if (drag?.original && before) {
-          drag.original = rebase(
-            { ...target, items: drag.original },
-            before,
-            board,
-          ).items;
-          // A replacement source and its crop must not be combined with a
-          // geometry draft made against the previous source.
-          const movingIds =
-            drag.duplicate?.sourceSelection || drag.plan?.ids || selection;
-          const oldImages = new Map(
-            before.items
-              .filter((i) => movingIds.has(i.id) && i.type === "image")
-              .map((i) => [i.id, i.src]),
-          );
-          // An image arriving from the server is the same source.
-          const arrived = (before, after) =>
-            before?.startsWith("asset:") &&
-            session.assetIds.get(after) === before.slice(6);
-          if (
-            board.items.some(
-              (i) =>
-                oldImages.has(i.id) &&
-                oldImages.get(i.id) !== i.src &&
-                !arrived(oldImages.get(i.id), i.src),
-            )
-          )
-            cancelTransform();
-          if (drag?.groupFocus) {
-            const ids =
-              drag.duplicate?.sourceSelection || drag.plan?.ids || selection;
-            const oldMembers = before.items.filter((i) => ids.has(i.id));
-            const nextById = new Map(board.items.map((i) => [i.id, i]));
-            if (
-              isSharedReadOnly() ||
-              hasLocked(target.items, ids) ||
-              oldMembers.some((i) => {
-                const next = nextById.get(i.id);
-                return (
-                  !next ||
-                  ["groupId", "parentId", "x", "y", "w", "h", "rotation"].some(
-                    (key) => i[key] !== next[key],
-                  )
-                );
-              })
-            )
-              cancelTransform();
-          }
-          if (
-            drag?.kind === "rotate" &&
-            (isSharedReadOnly() ||
-              hasLocked(target.items, drag.plan.ids) ||
-              rotationSignature(before.items, drag.plan.ids, {
-                groups: !drag.groupFocus,
-              }) !==
-                rotationSignature(board.items, drag.plan.ids, {
-                  groups: !drag.groupFocus,
-                }))
-          )
-            cancelTransform();
-          // Locked meanwhile, by someone or a facilitator's lock: the move
-          // stops where it started, as rotating and editing do.
-          if (
-            drag &&
-            !drag.duplicate &&
-            !drag.mind &&
-            ["move", "resize", "endpoint"].includes(drag.kind) &&
-            hasLocked(target.items, draggedIds())
-          ) {
-            cancelTransform();
-            toast(
-              facilitation.frozen() ||
-                "Someone locked this object while you were moving it.",
-            );
-          }
-          const hidden = mindView.scene().hidden;
-          if (
-            (drag?.id && hidden.has(drag.id)) ||
-            [...selection].some(
-              (id) => hidden.has(id) && !selection.has(hidden.get(id)),
-            )
-          )
-            cancelTransform();
-          if (
-            drag?.mind &&
-            (!validMindDrag(drag.original, drag.mind, true) ||
-              isSharedReadOnly() ||
-              hasLocked(target.items, selection) ||
-              (drag.mindPreview &&
-                !target.items.some((i) => i.id === drag.mindPreview.id)))
-          )
-            cancelTransform();
-          if (drag?.moving) {
-            const byId = new Map(target.items.map((i) => [i.id, i]));
-            for (const entry of drag.moving)
-              entry.item = byId.get(entry.item.id);
-            // Restore every moved object, not only the removed one.
-            if (drag.moving.some((e) => !e.item)) cancelTransform();
-          }
-          if (drag?.duplicate) {
-            const present = new Set(target.items.map((i) => i.id));
-            if (
-              isSharedReadOnly() ||
-              target.items.length > MAX_OBJECTS ||
-              hasLocked(target.items, drag.duplicate.sourceSelection) ||
-              [...drag.duplicate.sourceSelection].some((id) => !present.has(id))
-            )
-              cancelTransform();
-          }
-          if (drag?.mind) {
-            drag.mindPreview = null;
-            if (drag.pointer)
-              previewMindDrop(drag.pointer, canvasPoint(drag.pointer));
-          }
-          if (drag?.dimensions) {
-            drag.dimensions = createDimensionIndex(
-              visibleItems(),
-              selection,
-              snapViewport(),
-              drag.plan.box,
-            );
-            drag.guides = [];
-          }
-        }
-        const present = new Set(target.items.map((i) => i.id));
-        selection = new Set([...selection].filter((id) => present.has(id)));
-        updateConnectors(target.items);
-        if (drag?.kind === "marquee") {
-          drag.index = null;
-          drag.baseSelection = new Set(
-            [...drag.baseSelection].filter((id) => present.has(id)),
-          );
-          if (drag.marquee)
-            updateMarqueeSelection(drag.marquee, addsToSelection(drag.pointer));
-        }
-        const title = document.querySelector("#board-title");
-        if (title && document.activeElement !== title)
-          title.value = target.title;
-        showBoardTitle(target.title);
-        boardSearch.refresh();
-        storeShared(target);
-        renderParticipants();
-        draw();
-      },
-      viewChanged: (views, roster) => {
-        if (collaboration === session && current === target)
-          attention.update(views, roster);
-      },
-      reaction: (person) => {
-        if (collaboration === session && current === target)
-          liveUI.receive(person);
-      },
-      handLowered: () => {
-        if (collaboration !== session || current !== target) return;
-        liveUI.loweredBy();
-      },
-      attention: (person) => {
-        // A participant of a locked workshop board cannot move the others.
-        if (
-          collaboration === session &&
-          current === target &&
-          !facilitation.lockedFor(person.role)
-        )
-          attention.receive(person);
-      },
-      activity: (people, roster) => {
-        if (collaboration !== session || current !== target) return;
-        collaborationPeople = people;
-        collaborationRoster = roster;
-        if (editing) noteEditingSelectors(people);
-        if (!collaborationFrame)
-          collaborationFrame = requestAnimationFrame(() => {
-            collaborationFrame = null;
-            if (collaboration !== session || current !== target) return;
-            const preview = previewsInView(
-              collaborationPeople.values(),
-              Date.now(),
-            );
-            // Viewers and commenters are both read-only for content, but
-            // only commenters get the comment controls.
-            const classes = document.querySelector(".editor")?.classList;
-            const accessChanged =
-              classes?.contains("shared-viewer") !== isSharedReadOnly() ||
-              classes?.contains("shared-commenter") !==
-                (isSharedReadOnly() && !isCommentReadOnly());
-            renderParticipants();
-            // Joins, departures and role changes reach the facilitator's
-            // People tab and attendance at once, not on the next edit.
-            if (collaborationRoster !== collaborationRosterSeen) {
-              collaborationRosterSeen = collaborationRoster;
-              followArrivals();
-              const signature = collaborationRoster
-                .map((p) => `${p.session}:${p.role}`)
-                .join();
-              if (signature !== collaborationRosterSignature) {
-                collaborationRosterSignature = signature;
-                facilitation.rosterChanged();
-              }
-            }
-            if (preview || collaborationHadPreview || accessChanged) draw();
-            else {
-              if (followEditedByOthers()) renderOutline();
-              presenceLayer?.render(
-                facilitation.people(collaborationPeople),
-                visibleItems(),
-                view,
-                session.session,
-                attention.showCursors(),
-                collaborationRoster.length,
-              );
-            }
-            collaborationHadPreview = preview;
-          });
-      },
-      status: (message) => {
-        if (collaboration === session && current === target) status(message);
-      },
-      // Synchronized, with edits recorded from here on: the board takes
-      // edits now, not after the check-in and upload that follow.
-      ready: () => {
-        if (collaboration !== session || current !== target) return;
-        collaborationBusy = false;
-        renderParticipants();
-        draw();
-      },
-      rejected: ({ remade, reason } = {}) => {
-        if (collaboration !== session || current !== target) return;
-        // Recovery replaced the shared document; bind the open editor to it.
-        if (editing?.unbind) {
-          const stranded = editing.unbind();
-          // The editor shows the shared text again, without the refused
-          // words, rather than saving them once more; what was typed while
-          // the document was replaced is made again on it.
-          editing.unbind = bindText(
-            session,
-            editing.item.id,
-            editing.input,
-            editing.sharedChange,
-            { reload: true, stranded },
-          );
-        }
-        // A change made again without the names anonymous input leaves
-        // out was not lost.
-        if (!remade)
-          toast(
-            reason ||
-              "Some changes could not be saved because they conflicted with the shared board.",
-          );
-      },
-    });
-    collaboration = session;
-    collaborationScopes.set(target, session.scope);
-    // Check the account's own deployment independently of joining: an old or
-    // broken worker must not have to accept a join before it can be updated.
-    refreshDeployment(window.puter, session.server).catch(() => {
-      if (collaboration === session && !session.closed)
-        toast("Sharing update could not finish. Reopen this board to retry.");
-    });
-    boardMembers = [];
-    boardColleagues = [];
-    await session.start(token).catch((error) => {
-      // Joined and running, a session whose first upload of edits kept on
-      // this device failed shows that and retries by itself; the board is
-      // open and editable, so the rest of opening it goes on.
-      if (!session.connected || session.closed) throw error;
-      session.failure(error);
-    });
-    if (collaboration !== session) return;
-    refreshBoardMembers();
-    if (localTimer?.state === "running" && target.timer?.id === localTimer.id) {
-      const remaining = Math.round(timerRemaining(localTimer, Date.now()));
-      session.shared.setTimer({
-        ...localTimer,
-        remaining,
-        endsAt: Math.round(session.now() + remaining),
-      });
-      await session.publish();
-      await session.queue;
-      await session.flush().catch((error) => session.failure(error));
-    }
-    if (collaboration !== session || current !== target) return;
-    collaborationBusy = false;
-    // Images the first render could not download may have arrived since;
-    // they reach the board the way any other change does, so the board and
-    // what it was last rendered from agree.
-    await session.publish();
-    if (collaboration !== session || current !== target) return;
-    // The next save is measured from what was saved: a nudge still waiting
-    // is saved now, and a drag still held from where it began, so its
-    // release is saved too rather than taken as no change.
-    flushNudgeSave();
-    collaborationLastSaved = clone(target);
-    if (drag?.original) collaborationLastSaved.items = clone(drag.original);
-    renderParticipants();
-    draw();
-    return session;
-  } catch (error) {
-    if (current === target) {
-      collaborationBusy = false;
-      if (collaboration) {
-        // A session that never got its timers is closed and stays read-only;
-        // one that is running, as after a failed first upload, recovers
-        // through them, so editing goes on and its outbox is sent again.
-        if (collaboration.closed) {
-          collaboration.readOnly = true;
-          collaboration.contentReadOnly = true;
-        }
-        collaboration.failure(error);
-      }
-
-      renderParticipants();
-      status("Could not connect · local copy available");
-    }
-    throw error;
-  }
-}
-
-// Sharing sets up a server, uploads the board, and connects, which can take
-// several seconds. A dialog says so at once and names each step; closing it
-// lets the work finish in the background.
-let sharing = null;
-
-function shareProgress(target) {
-  const state = {
-    target,
-    text: t("Setting up sharing…"),
-    dialog: null,
-    dismissed: false,
-    done: false,
-  };
-  state.show = () => {
-    state.dismissed = false;
-    state.dialog = modal(
-      "Share board",
-      `<div class="share-progress"><span class="spinner" aria-hidden="true"></span><p id="share-progress-text" role="status"></p></div><p class="dialog-copy">${t("This can take a few seconds. You can close this and look around; editing resumes once sharing is ready.")}</p>`,
-      (d) => (d.querySelector("#share-progress-text").textContent = state.text),
-    );
-    state.dialog.addEventListener("close", () => {
-      if (!state.done) state.dismissed = true;
-    });
-  };
-  state.step = (text) => {
-    state.text = t(text);
-    const line = state.dialog?.querySelector("#share-progress-text");
-    if (line) line.textContent = state.text;
-  };
-  state.finish = () => {
-    state.done = true;
-    if (state.dialog?.open) state.dialog.close();
-  };
-  return state;
-}
-
-// What sharing a personal board does, before it does it: the board moves
-// into the person's Puter account and stays shared.
-function confirmSharing(target) {
-  return new Promise((resolve) => {
-    let chosen = false;
-    modal(
-      "Share this board?",
-      `<p class="dialog-copy">${t("Sharing moves this board into your Puter account, so the people you invite can open it and work on it with you. It stays a shared board from then on; Duplicate still makes a personal copy.")}</p><div class="dialog-footer"><button class="secondary" id="cancel-share">${t("Cancel")}</button><button class="primary" id="confirm-share">${icon("users")}${t("Share board")}</button></div>`,
-      (d) => {
-        d.querySelector("#cancel-share").onclick = () => d.close();
-        d.querySelector("#confirm-share").onclick = () => {
-          chosen = true;
-          d.close();
-        };
-        d.addEventListener(
-          "close",
-          () => resolve(chosen && current === target && !target.shared),
-          { once: true },
-        );
-      },
-    );
-  });
-}
-
-async function shareBoard() {
-  const target = current;
-  if (!target) return;
-  // Pressing Share again while it is being set up shows the progress again.
-  if (sharing && !sharing.done) {
-    if (sharing.target !== target)
-      return toast(
-        "Another board is still being shared. Try again in a moment.",
-      );
-    if (!sharing.dialog?.open) sharing.show();
-    return;
-  }
-  if (collaborationBusy)
-    return toast(
-      "Still connecting to the shared board. Try again in a moment.",
-    );
-  // Sharing a personal board cannot be taken back, so it is asked first.
-  if (!target.shared && !(await confirmSharing(target))) return;
-  let progress = null;
-  try {
-    pointerUp();
-    finishTextEdit();
-    if (!target.shared) {
-      collaborationBusy = true;
-      renderParticipants();
-      await connect();
-      // After signing in, which may open Puter's own window.
-      progress = sharing = shareProgress(target);
-      progress.show();
-      const user = await window.puter.auth.getUser();
-      // Members create shared boards on their organization's worker, where
-      // its policies, directory, and audit log apply.
-      let server;
-      if (organization.server && organization.isMember) {
-        server = organization.server;
-        // When this account deployed the organization's worker, it is
-        // brought up to date before the board is created on it, as opening
-        // a shared board does: an outdated worker refuses the new board.
-        progress.step("Preparing collaboration…");
-        await refreshDeployment(window.puter, server).catch(() => {});
-      } else
-        server = await deploy(window.puter, (message) => {
-          if (current === target) status(message);
-          progress.step(message);
-        });
-      const room = uid();
-      const staging = new CollaborationSession({
-        puter: window.puter,
-        server,
-        room,
-        user,
-        changed() {},
-        activity() {},
-        status,
-      });
-      const seed = new SharedDocument();
-      progress.step("Uploading the board…");
-      try {
-        const prepared = await staging.prepare(target);
-        for (const thread of prepared.comments || [])
-          for (const message of thread.messages)
-            if (message.authorId === commentIdentity) {
-              message.authorId = user.uuid;
-              message.authorName = user.username || "Member";
-            }
-        if (prepared.workshop)
-          prepared.workshop = adoptWorkshop(
-            prepared.workshop,
-            commentIdentity,
-            user,
-            "Local author",
-          );
-        seed.commit(prepared);
-        await staging.request("create", { update: encode(seed.update()) });
-        try {
-          // A board with more pictures than a person may add in a minute
-          // waits for the rest to go up.
-          await staging.uploadEveryAsset((count) =>
-            progress.step(
-              t(
-                "Uploading images · {count} left, waiting for the board's server…",
-              ).replace("{count}", count),
-            ),
-          );
-        } catch (error) {
-          // Without its files the shared copy cannot be used, and trying
-          // again creates another, so this one goes to the trash.
-          await staging.request("delete").catch(() => {});
-          throw error;
-        }
-        if (prepared.comments) target.comments = prepared.comments;
-        if (prepared.workshop) target.workshop = prepared.workshop;
-        target.tags = prepared.tags;
-      } catch (error) {
-        // The images kept on this device for that copy belong to no board.
-        await local.collaborationClear(staging.scope).catch(() => {});
-        throw error;
-      } finally {
-        seed.destroy();
-        staging.shared.destroy();
-      }
-      target.shared = { server, room };
-      track("Board shared");
-      await local.save(target);
-      clearTimeout(cloudTimer);
-      pendingCloud.delete(target.id);
-      // The shared board exists now. The copy in Puter is told about it so
-      // other devices open the shared one; if that write fails, sharing
-      // has still succeeded and only that copy is behind.
-      await cloud
-        .save(target)
-        .catch(() =>
-          toast("Shared, but the copy in Puter could not be updated."),
-        );
-      if (current !== target) return;
-      progress.step("Connecting to shared board…");
-      await startCollaboration(
-        target,
-        undefined,
-        target.timer && clone(target.timer),
-      );
-      renderBoardTag();
-    } else if (!collaboration?.connected || collaboration.closed) {
-      await connect();
-      progress = sharing = shareProgress(target);
-      progress.show();
-      progress.step("Connecting to shared board…");
-      await startCollaboration(target);
-    }
-    if (current !== target || !collaboration) return;
-    const linkedId = boardDestination(location.href, location.href)?.objectId;
-    window.history.replaceState(
-      window.history.state,
-      "",
-      objectAddress(target, linkedId, location.href),
-    );
-    draw();
-    const session = collaboration;
-    progress?.finish();
-    // Closed while it was being set up: say it is ready rather than open
-    // a dialog the person did not ask for just now.
-    if (progress?.dismissed)
-      return toast("Sharing is ready. Select Share board to invite people.");
-    modal(
-      "Share board",
-      `<p class="dialog-copy" id="share-intro"></p><label class="field">${t("Link access")}<select id="share-role">${boardAccess.roleOptions(collaboration.role === "facilitator" ? "facilitator" : "owner")}</select></label>${boardAccess.shareControls()}<div class="share-link-row"><label class="field">${t("Board link")}<input id="share-link" readonly aria-label="${t("Board link")}"></label><button class="primary" id="copy-share">${icon("link")}${t("Copy link")}</button></div><p id="share-message" class="dialog-status" role="status"></p><div class="dialog-footer"><button class="secondary" id="board-settings-open">${icon("settings")}${t("Board settings")}</button><button class="text-btn" id="revoke-invites">${icon("refresh-cw")}${t("Reset link")}</button></div>`,
-      (d) => {
-        const field = d.querySelector("#share-link"),
-          message = d.querySelector("#share-message"),
-          role = d.querySelector("#share-role"),
-          members = d.querySelector("#share-members"),
-          scope = d.querySelector("#share-scope"),
-          copy = d.querySelector("#copy-share");
-        let invitation, making, joined;
-        // The link always works: a manager's invitation is created as soon
-        // as the dialog opens, and again when other access is chosen, so
-        // the field never shows a link that will not open. Others see the
-        // board's own link, which opens for people who already have access.
-        const showLink = () => {
-          const manager = managesBoard(session);
-          field.value =
-            invitation || !manager
-              ? sectionLink(
-                  shareLink(session.server, session.room, invitation),
-                  scope?.value,
-                )
-              : "";
-          field.placeholder = field.value ? "" : t("Creating link…");
-        };
-        const invite = async ({ fresh = false } = {}) => {
-          if (!managesBoard(session)) return showLink();
-          // Opening the dialog again shows the same link for the same
-          // access, as in Miro, rather than creating (and auditing) a new
-          // invitation each time; one is reused for six of its seven days.
-          const kept = boardInvitations.get(session) || new Map(),
-            key = `${role.value}|${!!members?.checked}`,
-            reuse = kept.get(key);
-          boardInvitations.set(session, kept);
-          const access = {
-            role: role.value,
-            ...(members?.checked ? { membersOnly: true } : {}),
-          };
-          invitation = undefined;
-          showLink();
-          // A link reset elsewhere, as from another device, is not shown
-          // again; a worker that cannot tell makes a new one. The check and
-          // any new link are one request, which Copy waits for.
-          const pending = (making =
-            !fresh && reuse && Date.now() - reuse.at < 6 * 86400000
-              ? session
-                  .request("invite-status", { token: reuse.token, ...access })
-                  .then(
-                    (result) => result?.valid === true,
-                    () => false,
-                  )
-                  .then((valid) =>
-                    valid
-                      ? { token: reuse.token, at: reuse.at }
-                      : session.request("invite", access),
-                  )
-              : session.request("invite", access));
-          try {
-            const { token, at = Date.now() } = await pending;
-            // Other access chosen meanwhile: that request's link is shown.
-            if (making !== pending) return;
-            invitation = token;
-            kept.set(key, { token, at });
-            showLink();
-            if (message.dataset.kind === "error") notice(message, "");
-          } catch (error) {
-            if (making === pending) notice(message, t(error.message), "error");
-          } finally {
-            if (making === pending) making = null;
-          }
-        };
-        scope?.addEventListener("change", showLink);
-        // An invitation grants the access chosen when it was created, so
-        // choosing other access makes a new link with that access.
-        const accessChanged = () => {
-          notice(
-            message,
-            "The link now gives the chosen access. Links copied earlier keep the access they had.",
-          );
-          invite();
-        };
-        role.addEventListener("change", accessChanged);
-        members?.addEventListener("change", accessChanged);
-        d.querySelector("#board-settings-open").onclick = () => {
-          d.close();
-          boardAccess.settings();
-        };
-        // Everyone can copy the board link; only managers invite. A role
-        // changed by someone else while this is open updates the controls.
-        const showAccess = () => {
-          const manager = managesBoard(session),
-            chosen = role.value,
-            focused = d.contains(document.activeElement)
-              ? document.activeElement
-              : null;
-          d.shareRole = accessKey();
-          role.innerHTML = boardAccess.roleOptions(
-            session.role === "facilitator" ? "facilitator" : "owner",
-          );
-          if ([...role.options].some((o) => o.value === chosen))
-            role.value = chosen;
-          d.querySelector("#board-settings-open").hidden = !manager;
-          // Others are not offered the access a link gives, which only an
-          // invitation sets; they are told what the board's link does.
-          d.querySelector("#share-intro").textContent = t(
-            manager
-              ? "Invite people to edit, comment on, or view this board. Invitation links expire after seven days."
-              : "Copy the board's link to send it to people who already have access to it.",
-          );
-          for (const control of d.querySelectorAll(
-            "#share-role, #share-members",
-          )) {
-            control.disabled = !manager;
-            control.closest("label").hidden = !manager;
-          }
-          d.querySelector("#revoke-invites").hidden = !manager;
-          const refused = t(
-            "Only the owner or a facilitator can invite new participants.",
-          );
-          if (!manager) {
-            invitation = undefined;
-            making = null;
-            showLink();
-            notice(message, refused);
-          } else {
-            if (message.textContent === refused) notice(message, "");
-            if (!invitation && !making) invite();
-            else showLink();
-          }
-          // A control withdrawn while focused hands focus to Copy link.
-          if (
-            focused &&
-            (focused.matches(":disabled") || focused.closest("[hidden]"))
-          )
-            copy.focus();
-        };
-        d.showAccess = showAccess;
-        showAccess();
-        // Copying waits for a link still being created, and tries again
-        // for one that could not be made.
-        copy.onclick = async (e) => {
-          const done = busy(e.currentTarget);
-          try {
-            if (making) await making.catch(() => {});
-            if (!field.value) await invite();
-            if (!field.value) return;
-            // The platform may prompt for a cross-user event grant, so it is
-            // asked when the link is handed out, not as the dialog opens.
-            // The invitation works either way, so a failure is not reported.
-            if (invitation && !joined) {
-              joined = true;
-              session
-                .request("join")
-                .then((result) =>
-                  allowLiveUpdates(session, window.puter, result),
-                )
-                .catch(() => {
-                  /* Live updates fall back to periodic synchronization. */
-                });
-            }
-            const sharing = boardAccess.sharing();
-            const reach = !managesBoard(session)
-              ? "It opens for people who already have access."
-              : !sharing.organization
-                ? "Anyone signed in with it can join."
-                : members?.checked || !sharing.guests
-                  ? "Members of the organization signed in with it can join."
-                  : assignableRoles("owner", sharing.guestRole).includes(
-                        role.value,
-                      )
-                    ? "Anyone signed in with it can join. People outside the organization join as guests."
-                    : t(
-                        "Anyone signed in with it can join. People outside the organization join as guests with “{role}” access, the most your organization gives guests.",
-                      ).replace("{role}", () =>
-                        t(ROLE_LABELS[sharing.guestRole]),
-                      );
-            try {
-              await navigator.clipboard.writeText(field.value);
-              notice(message, `${t("Link copied.")} ${t(reach)}`, "success");
-            } catch {
-              field.focus();
-              field.select();
-              notice(message, `${t("Copy the selected link.")} ${t(reach)}`);
-            }
-          } finally {
-            done();
-          }
-        };
-        // Resetting withdraws every invitation link handed out so far and
-        // shows a fresh one, as members already on the board keep access.
-        d.querySelector("#revoke-invites").onclick = async (e) => {
-          const done = busy(e.currentTarget);
-          try {
-            await session.request("revoke-invite");
-            boardInvitations.get(session)?.clear();
-            await invite({ fresh: true });
-            notice(
-              message,
-              "Earlier links no longer work. People already on the board keep access.",
-              "success",
-            );
-          } catch (error) {
-            notice(message, t(error.message), "error");
-          } finally {
-            done();
-          }
-        };
-      },
-    );
-  } catch (error) {
-    progress?.finish();
-    if (current === target && !collaboration)
-      status("Sharing failed · try again");
-    toast(error.message || "Could not connect to Puter.");
-  } finally {
-    progress?.finish();
-    if (sharing === progress) sharing = null;
-    if (current === target) {
-      collaborationBusy = false;
-      renderParticipants();
-    }
-  }
-}
-
-// Open a shared board by its worker and room, creating the local entry the
-// first time. Organization boards, invitations, and notifications use this.
-async function openShared(
-  server,
-  room,
-  { token, objectId, thread, query } = {},
-) {
-  await connect();
-  if ((await leaveCollaboration()) === false)
-    throw Error(t("Local recovery failed. Keep this tab open."));
-  const same = (b) => b.shared?.server === server && b.shared?.room === room;
-  let target = boards.find(same);
-  // Joining is a request to use the board: its entry in Trash is restored
-  // rather than opened as trashed, or doubled by a second entry. The store
-  // keeps a board's library choices through content saves, so the restore
-  // is written as one.
-  if (target?.deletedAt) {
-    delete target.deletedAt;
-    await local.save(target, { library: "deletedAt" }).catch(() => {});
-  }
-  // Another tab may have joined it since this one read the library; its
-  // entry, and what that tab keeps for it on this device, are used as they
-  // are, rather than a second entry being made and cleared on a failure.
-  // Only the boards this tab has not read are read, not the whole library.
-  if (!target) {
-    const known = new Set(boards.map((b) => b.id));
-    for (const id of await local.ids()) {
-      if (known.has(id)) continue;
-      const stored = await local.get(id);
-      if (Array.isArray(stored?.items) && same(stored) && !stored.deletedAt) {
-        target = stored;
-        boards.push(target);
-        break;
-      }
-    }
-  }
-  const created = !target;
-  if (created) {
-    target = board(t("Shared board"));
-    target.shared = { server, room };
-    boards.push(target);
-  }
-  current = target;
-  // Reset per-board state as openBoard does.
-  exportRegion = null;
-  selection.clear();
-  history = new History();
-  tool = "select";
-  view = { x: 110, y: 85, z: 1 };
-  status.board = null;
-  editor();
-  try {
-    await startCollaboration(target, token);
-  } catch (error) {
-    // A board this browser could not join has no local copy to show, so
-    // its empty placeholder leaves the library again.
-    if (
-      created &&
-      current === target &&
-      (!collaboration || collaboration.closed)
-    ) {
-      boards.splice(boards.indexOf(target), 1);
-      forgetJoin(target);
-      await home();
-    }
-    throw error;
-  }
-  if (created) track("Shared board joined");
-  // Left before it connected: there is nothing more to open, and a board
-  // this browser had not joined before leaves the library again.
-  if (current !== target) {
-    if (created && boards.includes(target)) {
-      boards.splice(boards.indexOf(target), 1);
-      refreshLibrary();
-      forgetJoin(target);
-    }
-    return target;
-  }
-  await local.save(target);
-  fit();
-  window.history.replaceState(
-    null,
-    "",
-    objectId
-      ? objectAddress(target, objectId, location.href)
-      : shareLink(server, room),
-  );
-  if (objectId) focusLinkedObject(objectId, false);
-  if (thread && current === target) comments.show(thread);
-  // Found in the organization's boards by what it holds: Find on board
-  // shows the first match.
-  else if (query && current === target) openBoardSearch(query);
-  return target;
-}
-
-// A board this browser joined for the first time and did not keep: its
-// first synchronization may already have saved it on this device, with its
-// images and files.
 function forgetJoin(target) {
   const scope = collaborationScopes.get(target);
   queuedShared = null;
@@ -12407,601 +10902,6 @@ async function fetchSharedMedia(copy, source, missing) {
         ? "Some images or files have not downloaded from the shared board yet. Try again in a moment."
         : "Some images or files of this shared board are not on this device yet. Open the board to download them, then try again.",
     );
-}
-
-function joinDialog(link = "") {
-  // A link that opened the app is already filled in, so the dialog says
-  // what it is rather than asking for it.
-  const invited = /[#&]invite=[^&]/.test(link);
-  const guidance = !window.puter?.auth?.isSignedIn?.()
-    ? "Sign in with Puter to join this board."
-    : invited
-      ? "You were invited to a shared board. Choose Join board to open it."
-      : link
-        ? "Choose Join board to open this shared board."
-        : "Paste the link you were given to open the board.";
-  modal(
-    "Join shared board",
-    `<form><label class="field">${t("Board link")}<input id="join-link" type="url" required value="${escape(link)}" placeholder="https://…" aria-label="${t("Board link")}"></label><p class="dialog-copy">${t(guidance)}</p><p id="join-error" class="dialog-status" role="status"></p><div class="dialog-footer"><button class="primary" type="submit">${t("Join board")}</button></div></form>`,
-    (d) => {
-      d.querySelector("form").onsubmit = async (event) => {
-        event.preventDefault();
-        const done = busy(d.querySelector('[type="submit"]'));
-        try {
-          const inputURL = new URL(
-            d.querySelector("#join-link").value,
-            location.href,
-          ).href;
-          const { server, room, token } = parseLink(inputURL);
-          const { objectId, thread } =
-            boardDestination(inputURL, inputURL) || {};
-          await openShared(server, room, { token, objectId, thread });
-          d.close();
-        } catch (error) {
-          notice(d.querySelector("#join-error"), error.message, "error");
-        } finally {
-          done();
-        }
-      };
-    },
-  );
-}
-
-function participantsDialog() {
-  const session = collaboration;
-  if (!session) return;
-  modal(
-    "Participants",
-    '<div id="participant-list" class="participant-list"></div><p id="participant-status" class="dialog-copy" role="status" aria-live="polite"></p><p id="participant-error" class="dialog-copy" role="alert" hidden></p>',
-    async (d) => {
-      attention.mountDialog(d);
-      const list = d.querySelector("#participant-list");
-      const heading = document.createElement("h3");
-      heading.textContent = t("Board access");
-      list.before(heading);
-      try {
-        const { members } = await session.request("members");
-        if (collaboration === session) boardMembers = members;
-        // A change still saving is kept by person, with the role chosen, so
-        // a row shown anew by a search or another page keeps showing it and
-        // cannot be changed again until it is done.
-        const rows = [],
-          pending = new Map();
-        // Choices follow this person's own role, which can change while
-        // the dialog is open. Removing someone is a separate button, not a
-        // role: arrow keys on a closed menu choose an option at once on
-        // some systems, and removal takes a second press.
-        const fill = (select, member) => {
-          const focused = document.activeElement,
-            remove = select.nextElementSibling;
-          select.replaceChildren();
-          const limit = member.guest
-            ? boardAccess.sharing(session.sharing).guestRole
-            : undefined;
-          for (const role of member.role === "owner"
-            ? ["owner"]
-            : [
-                ...new Set([
-                  member.role,
-                  ...assignableRoles(session.role, limit),
-                ]),
-              ]) {
-            const option = document.createElement("option");
-            option.value = role;
-            option.textContent = t(ROLE_LABELS[role]);
-            select.append(option);
-          }
-          const saving = pending.get(member.uuid);
-          select.value = [...select.options].some((o) => o.value === saving)
-            ? saving
-            : member.role;
-          const locked =
-            !managesBoard(session) ||
-            member.role === "owner" ||
-            (session.role !== "owner" && member.role === "facilitator");
-          select.disabled = locked || pending.has(member.uuid);
-          remove.disabled = pending.has(member.uuid);
-          remove.hidden = locked || member.role === "removed";
-          // A guest's access that ends can be renewed by those who manage
-          // their role, while the organization admits guests.
-          const renew = select
-            .closest(".participant-row")
-            ?.querySelector("[data-renew-member]");
-          if (renew) {
-            const hadFocus = document.activeElement === renew;
-            renew.hidden =
-              locked ||
-              !member.guest ||
-              member.role === "removed" ||
-              member.accessEnds === undefined ||
-              !boardAccess.sharing(session.sharing).guests;
-            renew.disabled = pending.has(member.uuid);
-            if (hadFocus && renew.hidden) d.querySelector("button")?.focus();
-          }
-          if (
-            (focused === select && locked) ||
-            (focused === remove && remove.hidden)
-          )
-            d.querySelector("button")?.focus();
-        };
-        d.refreshAccess = () => {
-          d.accessRole = accessKey();
-          for (const [select, member] of rows) fill(select, member);
-        };
-        const said = d.querySelector("#participant-status");
-        // A role saved, or someone removed, is said in the dialog.
-        const change = async (select, member, role) => {
-          const failure = d.querySelector("#participant-error");
-          failure.hidden = true;
-          said.textContent = "";
-          if (pending.has(member.uuid)) return;
-          const done = busy(select);
-          select.nextElementSibling.disabled = true;
-          pending.set(member.uuid, role);
-          try {
-            await session.request("role", { uuid: member.uuid, role });
-            member.role = role;
-            said.textContent = t(
-              role === "removed" ? "Participant removed." : "Role changed.",
-            );
-            await session.heartbeat();
-            return true;
-          } catch (error) {
-            // The reason stays in the dialog rather than a fading toast.
-            failure.textContent = t(error.message);
-            failure.hidden = false;
-          } finally {
-            done();
-            pending.delete(member.uuid);
-            // The row now shown for this person, which a search or another
-            // page may have put in place of the one changed.
-            const live = rows.find(([, m]) => m.uuid === member.uuid);
-            if (live) fill(...live);
-          }
-        };
-        d.accessRole = accessKey();
-        // Under a name: when a guest's access ends, or that the person can
-        // no longer open the board.
-        const accessNote = (member) => {
-          if (member.role === "removed") return "";
-          const ended =
-            member.accessEnds !== undefined && member.accessEnds < Date.now();
-          if (member.inactive)
-            return t(
-              member.guest && ended
-                ? "Guest access ended"
-                : "Can no longer open this board",
-            );
-          return member.guest && member.accessEnds !== undefined
-            ? t("Access until {date}").replace("{date}", () =>
-                cardDate(member.accessEnds),
-              )
-            : "";
-        };
-        const renewAccess = async (button, member, note, name) => {
-          const failure = d.querySelector("#participant-error");
-          failure.hidden = true;
-          said.textContent = "";
-          if (pending.has(member.uuid)) return;
-          const done = busy(button);
-          pending.set(member.uuid, member.role);
-          try {
-            const result = await session.request("renew", {
-              uuid: member.uuid,
-            });
-            member.accessEnds = result.member.accessEnds;
-            delete member.inactive;
-            note.textContent = accessNote(member);
-            said.textContent =
-              member.accessEnds === undefined
-                ? t("Access renewed.")
-                : t("Access renewed until {date}.").replace("{date}", () =>
-                    cardDate(member.accessEnds),
-                  );
-          } catch (error) {
-            failure.textContent = t(error.message);
-            failure.hidden = false;
-          } finally {
-            done();
-            pending.delete(member.uuid);
-            const live = rows.find(([, m]) => m.uuid === member.uuid);
-            if (live) fill(...live);
-          }
-        };
-        const makeRow = (member) => {
-          const row = document.createElement("div");
-          row.className = "participant-row";
-          const who = document.createElement("div");
-          who.className = "participant-who";
-          const name = document.createElement("span");
-          name.className = "participant-name";
-          name.textContent = member.username || member.uuid;
-          name.style.borderColor = participantColor(member.uuid);
-          const note = document.createElement("small");
-          note.className = "participant-note";
-          const status = document.createElement("span");
-          status.textContent = accessNote(member);
-          const renew = document.createElement("button");
-          renew.type = "button";
-          renew.className = "text-btn";
-          renew.dataset.renewMember = member.uuid;
-          renew.textContent = t("Renew access");
-          renew.setAttribute(
-            "aria-label",
-            t("Renew access for {name}").replace(
-              "{name}",
-              () => name.textContent,
-            ),
-          );
-          renew.hidden = true;
-          renew.onclick = () => renewAccess(renew, member, status, name);
-          note.append(status, renew);
-          // The name, with a guest's badge beside it, over the note.
-          const line = document.createElement("span");
-          line.className = "participant-line";
-          line.append(name);
-          who.append(line, note);
-          row.append(who);
-          const select = document.createElement("select");
-          select.setAttribute(
-            "aria-label",
-            t("Access for") + " " + name.textContent,
-          );
-          if (member.guest) {
-            const badge = document.createElement("span");
-            badge.className = "badge";
-            badge.textContent = t("Guest");
-            line.append(badge);
-          }
-          const remove = document.createElement("button");
-          remove.type = "button";
-          remove.className = "text-btn";
-          remove.dataset.removeMember = member.uuid;
-          const unarm = () => {
-            delete remove.dataset.confirm;
-            remove.classList.remove("danger");
-            remove.textContent = t("Remove");
-            remove.setAttribute(
-              "aria-label",
-              `${t("Remove")} ${name.textContent}`,
-            );
-          };
-          unarm();
-          remove.onblur = unarm;
-          const access = document.createElement("span");
-          access.className = "participant-access";
-          access.append(select, remove);
-          row.append(access);
-          fill(select, member);
-          rows.push([select, member]);
-          select.onchange = () => change(select, member, select.value);
-          remove.onclick = async () => {
-            if (!remove.dataset.confirm) {
-              remove.dataset.confirm = "true";
-              remove.classList.add("danger");
-              remove.textContent = t("Confirm remove");
-              remove.setAttribute(
-                "aria-label",
-                `${t("Confirm remove")} ${name.textContent}`,
-              );
-              return;
-            }
-            const focused = document.activeElement === remove;
-            unarm();
-            const removed = await change(select, member, "removed");
-            if (!removed || !row.isConnected) return;
-            // Removed people leave the list unless it shows them, and the
-            // keyboard moves on to the search field.
-            show();
-            if (focused) d.querySelector("#access-search").focus();
-          };
-          return row;
-        };
-        // A large board has hundreds of members: they are found by name,
-        // role or status and shown fifty at a time, and people who were
-        // removed stay out of the way unless asked for.
-        const controls = document.createElement("div");
-        controls.className = "access-controls";
-        controls.innerHTML = `<label class="field">${t("Find a person")}<input id="access-search" type="search" maxlength="100"></label><label hidden><input type="checkbox" id="access-removed">${t("Show removed people")}</label><p id="access-count" class="dialog-copy" role="status" aria-live="polite" aria-atomic="true"></p>`;
-        list.before(controls);
-        const pages = document.createElement("div");
-        pages.className = "access-pages";
-        pages.innerHTML = `<button class="secondary" id="access-prev">${t("Previous")}</button><button class="secondary" id="access-next">${t("Next")}</button>`;
-        list.after(pages);
-        let page = 0;
-        const fold = (text) =>
-          String(text).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-        const show = () => {
-          const needle = fold(d.querySelector("#access-search").value.trim());
-          const toggle = d.querySelector("#access-removed");
-          toggle.parentElement.hidden = !members.some(
-            (m) => m.role === "removed",
-          );
-          const removed = toggle.checked;
-          const matching = members.filter(
-            (m) =>
-              (removed || m.role !== "removed") &&
-              (!needle ||
-                fold(
-                  `${m.username || m.uuid} ${t(ROLE_LABELS[m.role] || "")} ${m.guest ? t("Guest") : ""}`,
-                ).includes(needle)),
-          );
-          page = Math.min(
-            page,
-            Math.max(0, Math.ceil(matching.length / 50) - 1),
-          );
-          rows.length = 0;
-          list.replaceChildren(
-            ...matching.slice(page * 50, page * 50 + 50).map(makeRow),
-          );
-          const count = d.querySelector("#access-count");
-          count.textContent = matching.length
-            ? plural(matching.length, "{count} person", "{count} people")
-            : t("No one matches your search.");
-          pages.hidden = matching.length <= 50;
-          d.querySelector("#access-prev").disabled = page === 0;
-          d.querySelector("#access-next").disabled =
-            (page + 1) * 50 >= matching.length;
-        };
-        d.querySelector("#access-search").oninput = () => {
-          page = 0;
-          show();
-        };
-        d.querySelector("#access-removed").onchange = () => {
-          page = 0;
-          show();
-        };
-        for (const [button, step] of [
-          ["#access-prev", -1],
-          ["#access-next", 1],
-        ])
-          d.querySelector(button).onclick = (e) => {
-            page += step;
-            show();
-            // The keyboard stays on the paging buttons.
-            if (e.currentTarget.disabled)
-              d.querySelector(
-                step < 0 ? "#access-next" : "#access-prev",
-              ).focus();
-          };
-        show();
-      } catch (error) {
-        // The list itself is not announced as it loads, which would read
-        // out every member; only a failure is.
-        const message = document.createElement("p");
-        message.className = "dialog-copy";
-        message.setAttribute("role", "alert");
-        message.textContent = t(error.message);
-        list.replaceChildren(message);
-      }
-    },
-  );
-}
-
-async function connect() {
-  if (!window.puter)
-    throw Error("Puter could not load. Check your connection and try again.");
-  if (!window.puter.auth.isSignedIn()) {
-    // Closing Puter's sign-in window rejects with a plain object, which
-    // would show no message at all.
-    await window.puter.auth.signIn().catch((error) => {
-      throw error instanceof Error
-        ? error
-        : Error("Sign in with Puter to continue.");
-    });
-    await accountArrived();
-  }
-  cloud ??= new CloudStore(window.puter);
-  return cloud;
-}
-
-// What follows a sign-in, whoever asked for it.
-async function accountArrived() {
-  // Every header now shows who is signed in.
-  await account.refresh();
-  // Someone who signs in now gets their organization's policies, such as
-  // its AI settings, just as if they had been signed in on arrival.
-  await reconnectOrganization().catch(() => {});
-  cloud ??= new CloudStore(window.puter);
-  loadCloudIndex();
-}
-
-// Reconnect to a remembered or site-configured organization quietly.
-async function reconnectOrganization() {
-  if (organization.info) return;
-  const found = await organization.discover();
-  if (!found || readOrganizationLink(location.href)) return;
-  if (!window.puter?.auth?.isSignedIn?.()) return;
-  await organization.use(found.server);
-  if (!current) home({ keepAddress: true });
-}
-
-async function cloudSave() {
-  if (collaboration) {
-    await collaborationEdits;
-    return collaboration.flush().catch((e) => {
-      collaboration.failure(e);
-      toast(e.message);
-    });
-  }
-  // The board the save was asked for: signing in can take a while, during
-  // which another board may be opened or the library shown.
-  const target = current;
-  if (!target) return;
-  try {
-    await connect();
-    if (!boards.includes(target) || target.shared) return;
-    cloudIds.add(target.id);
-    await sync(clone(target));
-  } catch (e) {
-    toast(e.message || "Could not connect to Puter.");
-  }
-}
-
-// Which boards the account keeps in Puter, so the library and the open
-// board can say so. The index is one small file; nothing else is read.
-async function loadCloudIndex() {
-  if (!window.puter?.auth?.isSignedIn?.()) return;
-  try {
-    cloud ??= new CloudStore(window.puter);
-    const files = await cloud.list();
-    if (!window.puter.auth.isSignedIn()) return;
-    cloudIndex = new Set(files.map((f) => f.name.slice(0, -5)));
-    cloudTitles = new Map(files.map((f) => [f.name.slice(0, -5), f.title]));
-  } catch {
-    return;
-  }
-  refreshLibrary();
-  renderBoardTag();
-}
-
-// Signing in from the header is its own step, with its own confirmation,
-// rather than a side effect of saving or sharing.
-async function signInAccount() {
-  try {
-    await connect();
-  } catch (e) {
-    return toast(e.message || "Could not sign in. Try again.");
-  }
-  greetAccount();
-}
-
-// <puter-user-menu> signed in by itself: the app follows, as after its own
-// Sign in.
-async function accountSignedIn() {
-  if (!window.puter?.auth?.isSignedIn?.()) return;
-  await accountArrived();
-  greetAccount();
-}
-
-function greetAccount() {
-  loadCloudIndex();
-  // The library's reminder that boards stay in this browser is answered.
-  document.querySelector(".sidebar-note")?.remove();
-  const name = account.name();
-  toast(
-    name
-      ? t("Signed in as {name}.").replace("{name}", () => name)
-      : "Signed in with Puter.",
-  );
-}
-
-async function signOutAccount() {
-  if (!window.puter?.auth?.isSignedIn?.()) return;
-  // A shared board lives in the account that is leaving; it is closed first.
-  if (current?.shared) {
-    await home();
-    if (current) return;
-  }
-  // An edit still waiting for its upload goes before the account leaves;
-  // it would otherwise be dropped with the header still saying it is saving.
-  clearTimeout(cloudTimer);
-  if (current && pendingCloud.has(current.id)) await sync(clone(current));
-  await cloud?.queue.catch(() => {});
-  window.puter.auth.signOut();
-  await accountLeft();
-}
-
-// <puter-user-menu> signed out by itself, which it does only if a later
-// puter.js names its Sign out item otherwise: nothing could be uploaded
-// first, and a shared board, which lives in the account, is closed now.
-async function accountSignedOut() {
-  if (window.puter?.auth?.isSignedIn?.()) return;
-  if (current?.shared) await home().catch(() => {});
-  clearTimeout(cloudTimer);
-  await accountLeft();
-}
-
-// What follows a sign-out, whoever asked for it.
-async function accountLeft() {
-  cloud = null;
-  cloudIds.clear();
-  cloudIndex.clear();
-  cloudTitles.clear();
-  cloudStamps.clear();
-  cloudVersions.clear();
-  pendingCloud.clear();
-  // The organization belonged to that account; the next person to sign in
-  // finds their own.
-  organization.reset();
-  await account.refresh();
-  if (!current) await home({ keepAddress: true });
-  else {
-    status(savedStatus(current));
-    renderBoardTag();
-  }
-  toast("Signed out. Your local boards are still available.");
-}
-
-// Open a board from the account's Puter drive: its saved copy, unless this
-// device holds a newer one. The library's Puter cards and the notice about
-// a newer copy both use it.
-async function openCloudBoard(f, { replace = false } = {}) {
-  const b = await cloud.read(f.path || `whiteboard/${f.name}`);
-  const existing = boards.find((x) => x.id === b.id);
-  if (existing && replace) {
-    // Asked for Puter's copy outright, after an edit here could not go up:
-    // the edits made on this device are kept as a board of their own
-    // rather than lost.
-    const kept = clone(existing);
-    kept.id = uid();
-    kept.title = `${existing.title} (${t("copy on this device")})`.slice(
-      0,
-      200,
-    );
-    delete kept.favorite;
-    boards.push(kept);
-    await local.save(kept);
-    toast(
-      "Opened the copy from Puter. The edits made on this device are kept as their own board.",
-    );
-  } else if (existing && existing.updated > b.updated) {
-    toast("A newer local copy was kept.");
-    cloudIds.add(existing.id);
-    cloudStamps.set(existing.id, b.updated);
-    cloudVersions.delete(existing.id);
-    // Opening a copy that is in the trash takes it out again.
-    if (existing.deletedAt) {
-      delete existing.deletedAt;
-      await saveLibrary(existing, "deletedAt").catch(() => {});
-    }
-    return openBoard(
-      boards.find((board) => board.id === existing.id) || existing,
-    );
-  }
-  b.id = f.name.slice(0, -5);
-  const index = boards.findIndex((x) => x.id === b.id);
-  if (index >= 0) boards[index] = b;
-  else boards.push(b);
-  try {
-    await local.save(b);
-  } catch (error) {
-    // Another tab keeps a newer copy this tab had not read: it is opened
-    // instead of being written over.
-    const stored = error?.name === "StaleBoardError" && (await local.get(b.id));
-    if (!stored) throw error;
-    boards[boards.indexOf(b)] = stored;
-    toast("A newer local copy was kept.");
-    cloudIds.add(stored.id);
-    cloudStamps.set(stored.id, b.updated);
-    cloudVersions.delete(stored.id);
-    if (stored.deletedAt) {
-      delete stored.deletedAt;
-      await saveLibrary(stored, "deletedAt").catch(() => {});
-    }
-    return openBoard(stored);
-  }
-  // Opening a copy that is in the trash takes it out again, here too: the
-  // save above kept the stored copy's place in the trash.
-  if (b.deletedAt) {
-    delete b.deletedAt;
-    await local.save(b, { library: "deletedAt" }).catch(() => {});
-  }
-  cloudIds.add(b.id);
-  cloudIndex.add(b.id);
-  cloudStamps.set(b.id, b.updated);
-  cloudVersions.delete(b.id);
-  return openBoard(b);
 }
 
 // After the library is drawn again, the keyboard goes back to the card it
@@ -13123,7 +11023,7 @@ function boardOptions(b) {
           d.close();
           modal(
             "Delete this board permanently?",
-            `<p class="dialog-copy">${t("This removes the board and its recovery versions from this device. It cannot be undone.")}${boardStorage(b) === "cloud" ? ` ${t("The copy saved in Puter is kept.")}` : ""} <span data-user-content>${escape(b.title)}</span></p><div class="dialog-footer"><button class="secondary" id="cancel-purge">Keep in trash</button><button class="primary danger-fill" id="confirm-purge">Delete permanently</button></div>`,
+            `<p class="dialog-copy">${t("This removes the board and its recovery versions from this device. It cannot be undone.")} <span data-user-content>${escape(b.title)}</span></p><div class="dialog-footer"><button class="secondary" id="cancel-purge">Keep in trash</button><button class="primary danger-fill" id="confirm-purge">Delete permanently</button></div>`,
             (dialog) => {
               dialog.querySelector("#cancel-purge").onclick = () =>
                 dialog.close();
@@ -13232,22 +11132,7 @@ function boardOptions(b) {
         try {
           await local.save(b);
           written = true;
-          // The copy in Puter takes the new name too, as it does when the
-          // board is renamed in the editor; the library would otherwise
-          // show one name here and another on every other device.
-          if (
-            boardStorage(b) === "cloud" &&
-            cloud &&
-            window.puter?.auth?.isSignedIn?.()
-          ) {
-            if (!cloudIds.has(id)) {
-              cloudIds.add(id);
-              cloudStamps.set(id, updated);
-              cloudVersions.delete(id);
-            }
-            pendingCloud.set(id, b.updated);
-            sync(clone(b));
-          }
+
         } catch (error) {
           const conflict = ["StaleBoardError", "DeletedBoardError"].includes(
               error?.name,
@@ -13352,10 +11237,7 @@ function boardOptions(b) {
           copy,
           b.shared
             ? {
-                id: await window.puter?.auth
-                  ?.getUser?.()
-                  .then((u) => u?.uuid)
-                  .catch(() => null),
+
                 manager: canManage(b.shared.role),
               }
             : { id: commentIdentity, manager: true },
@@ -13416,7 +11298,7 @@ function boardOptions(b) {
         d.close();
         modal(
           "Move this board to the trash?",
-          `<p class="dialog-copy"><span data-user-content>${escape(b.title)}</span> · ${t("Boards in the trash can be restored from there.")}${boardStorage(b) === "cloud" ? ` ${t("The copy saved in Puter is kept.")}` : ""}</p><div class="dialog-footer"><button class="secondary" id="cancel-delete">Keep board</button><button class="primary danger-fill" id="confirm-delete">Move to trash</button></div>`,
+          `<p class="dialog-copy"><span data-user-content>${escape(b.title)}</span> · ${t("Boards in the trash can be restored from there.")}</p><div class="dialog-footer"><button class="secondary" id="cancel-delete">Keep board</button><button class="primary danger-fill" id="confirm-delete">Move to trash</button></div>`,
           (dialog) => {
             dialog.querySelector("#cancel-delete").onclick = () =>
               dialog.close();
@@ -13705,7 +11587,7 @@ function help() {
       ["Ctrl/Cmd + Alt/Option + Shift + H", "Version history"],
       ["Ctrl or Cmd + Z", "Undo"],
       ["Ctrl or Cmd + Shift + Z or Ctrl or Cmd + Y", "Redo"],
-      ["Ctrl or Cmd + S", "Save to Puter"],
+      ["Ctrl or Cmd + S", "Save locally"],
       ["Ctrl or Cmd + A", "Select all objects"],
       ["Ctrl or Cmd + G / Shift + G", "Group / ungroup selection"],
       ["Ctrl or Cmd + D", "Duplicate selection"],
@@ -14103,7 +11985,7 @@ const FOLLOWED_ACTIONS = new Set([
   "properties",
   "share",
   "export",
-  "cloud-save",
+
   "help",
   "ai",
   "facilitation",
@@ -14181,32 +12063,14 @@ async function action(a) {
       return newBoard();
     case "home":
       if (current) {
-        clearTimeout(cloudTimer);
-        if (pendingCloud.has(current.id)) await sync(clone(current));
+
         flushNudgeSave();
         await saveChain;
       }
       return home({ push: true });
     case "help":
       return help();
-    case "feedback":
-      return sendFeedback();
-    case "sign-in":
-      return signInAccount();
-    case "sign-out":
-      return signOutAccount();
-    case "cloud-save":
-      return cloudSave();
-    case "migrate-miro":
-      return openMigration();
-    case "org-library":
-      return organizationLibrary.open();
-    case "notifications":
-      return organizationHome.notifications();
-    case "org-library-share":
-      return organizationLibrary.share();
-    case "ai":
-      return ai.open();
+
     case "hide-objects":
     case "show-objects":
       return facilitation.setHidden([...selection], a === "hide-objects");
@@ -14351,12 +12215,7 @@ async function action(a) {
       );
       return;
     }
-    case "share":
-      return shareBoard();
-    case "join-shared":
-      return joinDialog();
-    case "participants":
-      return participantsDialog();
+
     case "live":
       return liveUI.toggle();
     case "undo":
@@ -14502,16 +12361,15 @@ document.addEventListener("keydown", (e) => {
     if (e.target === title && title.value !== current.title)
       title.dispatchEvent(new Event("change"));
     pointerUp();
-    cloudSave();
+    save();
     return;
   }
   if (!document.querySelector("dialog[open]") && boardSearch.keydown(e)) return;
-  // Keys from inside <puter-user-menu> arrive as the element's own: Space
-  // and Enter there press its buttons, and letters are no tool shortcuts.
+
   if (
     document.querySelector("dialog[open]") ||
     e.target.closest(
-      "input,textarea,select,[contenteditable],#context-menu,puter-user-menu",
+      "input,textarea,select,[contenteditable],#context-menu",
     )
   )
     return;
@@ -15055,7 +12913,7 @@ window.addEventListener("beforeunload", (e) => {
   pointerUp();
   finishTextEdit();
   if (
-    pendingCloud.size ||
+
     unsavedLocal.size ||
     collaboration?.unsaved ||
     collaborationBusy ||
@@ -15073,41 +12931,20 @@ try {
   boards = (await local.list()).filter((b) => {
     const usable = b && typeof b.id === "string" && Array.isArray(b.items);
     if (!usable) console.warn("Skipping an unreadable board record", b?.id);
-    return usable;
+    return usable && !b.shared;
   });
   // A board the address names opens over the library, whose previews are
   // painted only once it is clear that the library shows.
   const arrival = boardDestination(location.href, location.href);
   await home({ keepAddress: true, previews: !arrival });
-  account.refresh().catch(() => {});
-  loadCloudIndex();
-  // A shared board already on this device opens directly for a signed-in
-  // account, as it does when the address changes while the page is open:
-  // reloading it asks nothing. Otherwise, as for an invitation, the dialog's
-  // button lets Puter's sign-in window open from a press.
-  const known =
-    arrival?.room &&
-    !arrival.token &&
-    window.puter?.auth?.isSignedIn?.() &&
-    boards.some(
-      (b) =>
-        !b.deletedAt &&
-        b.shared?.server === arrival.server &&
-        b.shared?.room === arrival.room,
-    );
-  if (new URLSearchParams(location.hash.slice(1)).has("board") && !known)
-    joinDialog(location.href);
-  else if (readOrganizationLink(location.href))
-    organizationHome.joinDialog(location.href);
-  else await followBoardAddress(location.href);
+
   holdPreviews(false);
-  reconnectOrganization().catch(() => {});
+
 } catch (error) {
   console.error("Whiteboard initialization failed", error);
   app.innerHTML =
     '<main class="fatal"><h1>Your browser storage is unavailable.</h1><p>Enable site storage and reload to start creating safely.</p><button onclick="location.reload()">Reload</button></main>';
 }
-
 
 let addressQueue = Promise.resolve();
 
@@ -15154,7 +12991,6 @@ function addressChanged() {
 window.addEventListener("hashchange", addressChanged);
 
 window.addEventListener("popstate", addressChanged);
-
 
 window.addEventListener("resize", () => {
   // A window that changes size mid-gesture, as when a tablet turns or a

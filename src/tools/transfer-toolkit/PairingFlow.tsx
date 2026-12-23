@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Camera, ChevronDown, Keyboard, Pause, QrCode } from 'lucide-react';
+import { Camera, ChevronDown, Keyboard, Pause } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
@@ -27,7 +27,15 @@ import type { DropConnection } from './useDropConnection';
  */
 const PAIR_QR_INLINE_PX = 240;
 
-function QrCard({ signal, hint, copyLabel = { zh: '复制连接信息', en: 'Copy connection info' } }: { signal: string; hint: Localized; copyLabel?: Localized }) {
+function QrCard({
+  signal,
+  hint,
+  copyLabel = { zh: '复制连接信息', en: 'Copy connection info' },
+}: {
+  signal: string;
+  hint: Localized;
+  copyLabel?: Localized;
+}) {
   const { t } = useI18n();
   const qr = useMemo(() => {
     try {
@@ -113,73 +121,99 @@ function AdvancedPairing({ conn }: { conn: DropConnection }) {
         onClick={() => setOpen((current) => !current)}
         className="flex w-full items-center justify-between gap-2 text-left text-xs font-medium text-ink-2 transition-colors hover:text-ink"
       >
-        {t({ zh: '连不上？局域网 IP 直连 / STUN 兜底', en: 'Can\'t connect? Direct LAN IP / STUN fallback' })}
-        <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 text-ink-3 transition-transform duration-200', open && 'rotate-180')} aria-hidden="true" />
+        {t({ zh: '连不上？局域网 IP 直连 / STUN 兜底', en: "Can't connect? Direct LAN IP / STUN fallback" })}
+        <ChevronDown
+          className={cn('h-3.5 w-3.5 shrink-0 text-ink-3 transition-transform duration-200', open && 'rotate-180')}
+          aria-hidden="true"
+        />
       </button>
 
       {open ? (
-      <div className="mt-3 space-y-3">
-        <div className="space-y-1.5">
-          <label className="flex items-center gap-2 text-xs text-ink-3">
-            {t({ zh: '对方设备局域网 IP', en: 'Peer LAN IP' })}
-            <Input
-              value={conn.peerIp}
-              onChange={(event) => conn.setPeerIp(event.target.value)}
-              placeholder="192.168.1.23"
-              inputMode="numeric"
-              autoComplete="off"
-              aria-label={t({ zh: '对方设备局域网 IP', en: 'Peer device LAN IP' })}
-              className="h-8 w-40 font-mono text-xs"
-            />
-          </label>
-          {ipKnown ? (
-            <p className="text-[11px] text-warn">{t({ zh: '格式应为 4 段点分十进制，例如 192.168.1.23', en: 'Expected a dotted quad such as 192.168.1.23' })}</p>
-          ) : null}
-          <p className="text-[11px] leading-5 text-ink-3">
-            {t({
-              zh: '浏览器会把本机 IP 换成一个只能用组播解析的假名（如 08e71a….local）。路由器拦组播或两台不在同一网段时，填上对方的 IP 再重新配对即可直连；两台各填对方的 IP 最稳。',
-              en: 'The browser replaces the real IP with a multicast-only alias such as 08e71a….local. When the router blocks multicast, or the devices sit on different segments, enter the peer IP and pair again; filling both sides is most reliable.',
+        <div className="mt-3 space-y-3">
+          <div className="space-y-1.5">
+            <label className="flex items-center gap-2 text-xs text-ink-3">
+              {t({ zh: '对方设备局域网 IP', en: 'Peer LAN IP' })}
+              <Input
+                value={conn.peerIp}
+                onChange={(event) => conn.setPeerIp(event.target.value)}
+                placeholder="192.168.1.23"
+                inputMode="numeric"
+                autoComplete="off"
+                aria-label={t({ zh: '对方设备局域网 IP', en: 'Peer device LAN IP' })}
+                className="h-8 w-40 font-mono text-xs"
+              />
+            </label>
+            {ipKnown ? (
+              <p className="text-[11px] text-warn">
+                {t({ zh: '格式应为 4 段点分十进制，例如 192.168.1.23', en: 'Expected a dotted quad such as 192.168.1.23' })}
+              </p>
+            ) : null}
+            <p className="text-[11px] leading-5 text-ink-3">
+              {t({
+                zh: '浏览器会把本机 IP 换成一个只能用组播解析的假名（如 08e71a….local）。路由器拦组播或两台不在同一网段时，填上对方的 IP 再重新配对即可直连；两台各填对方的 IP 最稳。',
+                en: 'The browser replaces the real IP with a multicast-only alias such as 08e71a….local. When the router blocks multicast, or the devices sit on different segments, enter the peer IP and pair again; filling both sides is most reliable.',
+              })}
+            </p>
+            {remoteMdns && !appliedIp ? (
+              <Badge tone="warning" className="w-fit">
+                {t({ zh: '对方地址仍是未解析的 mDNS 假名', en: 'The peer address is still an unresolved mDNS alias' })}
+              </Badge>
+            ) : null}
+            {appliedIp ? (
+              <Badge tone="success" className="w-fit">
+                {t({ zh: `上次配对已用 ${appliedIp} 直连`, en: `Last attempt used ${appliedIp} directly` })}
+              </Badge>
+            ) : null}
+          </div>
+
+          <Checkbox
+            checked={conn.stunEnabled}
+            onChange={conn.setStunEnabled}
+            label={t({ zh: '允许 STUN 探测（跨网段兜底）', en: 'Allow STUN probing (cross-segment fallback)' })}
+            description={t({
+              zh: '会向公共 STUN 服务器询问本机公网地址，仅用于候选兜底；文件内容仍不经过任何服务器。同一 Wi-Fi 下不需要开启。',
+              en: "Asks a public STUN server for this device's external address, used only as extra candidates; file content still never passes through a server. Not needed on the same Wi-Fi.",
             })}
-          </p>
-          {remoteMdns && !appliedIp ? (
-            <Badge tone="warning" className="w-fit">
-              {t({ zh: '对方地址仍是未解析的 mDNS 假名', en: 'The peer address is still an unresolved mDNS alias' })}
-            </Badge>
+            className="text-xs"
+          />
+
+          {remote.length > 0 || states.length > 0 ? (
+            <div className="space-y-1 border-t border-dashed border-line pt-2.5 font-mono text-[11px] leading-5 text-ink-3">
+              <p>
+                {t({ zh: '本机候选', en: 'Local candidates' })}：{local.map((c) => line(c)).join('  ·  ') || '—'}
+              </p>
+              <p>
+                {t({ zh: '对方候选', en: 'Peer candidates' })}：{remote.map((c) => line(c)).join('  ·  ') || '—'}
+              </p>
+              <p>
+                {t({ zh: '状态', en: 'States' })}：{states.join(' → ') || '—'}
+              </p>
+            </div>
           ) : null}
-          {appliedIp ? (
-            <Badge tone="success" className="w-fit">
-              {t({ zh: `上次配对已用 ${appliedIp} 直连`, en: `Last attempt used ${appliedIp} directly` })}
-            </Badge>
+
+          {failed ? (
+            <ul className="list-disc space-y-1 pl-4 text-[11px] leading-5 text-ink-3 marker:text-line">
+              <li>
+                {t({
+                  zh: '最快验证：手机开热点、电脑连上去再配对——热点没有客户端隔离。',
+                  en: 'Quickest check: enable the phone hotspot, join it from the computer, then pair — hotspots have no client isolation.',
+                })}
+              </li>
+              <li>
+                {t({
+                  zh: '两台设备的 IP 需在同一个网段（如都是 192.168.1.x），guest 网络通常会互相隔离。',
+                  en: 'Both IPs should sit in the same segment (e.g. both 192.168.1.x); guest networks usually isolate clients.',
+                })}
+              </li>
+              <li>
+                {t({
+                  zh: '其中一台开着 VPN 时，浏览器可能只暴露虚拟网卡，先关掉再试。',
+                  en: 'With a VPN running on either side, the browser may only expose the tunnel interface — turn it off and retry.',
+                })}
+              </li>
+            </ul>
           ) : null}
         </div>
-
-        <Checkbox
-          checked={conn.stunEnabled}
-          onChange={conn.setStunEnabled}
-          label={t({ zh: '允许 STUN 探测（跨网段兜底）', en: 'Allow STUN probing (cross-segment fallback)' })}
-          description={t({
-            zh: '会向公共 STUN 服务器询问本机公网地址，仅用于候选兜底；文件内容仍不经过任何服务器。同一 Wi-Fi 下不需要开启。',
-            en: 'Asks a public STUN server for this device\'s external address, used only as extra candidates; file content still never passes through a server. Not needed on the same Wi-Fi.',
-          })}
-          className="text-xs"
-        />
-
-        {remote.length > 0 || states.length > 0 ? (
-          <div className="space-y-1 border-t border-dashed border-line pt-2.5 font-mono text-[11px] leading-5 text-ink-3">
-            <p>{t({ zh: '本机候选', en: 'Local candidates' })}：{local.map((c) => line(c)).join('  ·  ') || '—'}</p>
-            <p>{t({ zh: '对方候选', en: 'Peer candidates' })}：{remote.map((c) => line(c)).join('  ·  ') || '—'}</p>
-            <p>{t({ zh: '状态', en: 'States' })}：{states.join(' → ') || '—'}</p>
-          </div>
-        ) : null}
-
-        {failed ? (
-          <ul className="list-disc space-y-1 pl-4 text-[11px] leading-5 text-ink-3 marker:text-line">
-            <li>{t({ zh: '最快验证：手机开热点、电脑连上去再配对——热点没有客户端隔离。', en: 'Quickest check: enable the phone hotspot, join it from the computer, then pair — hotspots have no client isolation.' })}</li>
-            <li>{t({ zh: '两台设备的 IP 需在同一个网段（如都是 192.168.1.x），guest 网络通常会互相隔离。', en: 'Both IPs should sit in the same segment (e.g. both 192.168.1.x); guest networks usually isolate clients.' })}</li>
-            <li>{t({ zh: '其中一台开着 VPN 时，浏览器可能只暴露虚拟网卡，先关掉再试。', en: 'With a VPN running on either side, the browser may only expose the tunnel interface — turn it off and retry.' })}</li>
-          </ul>
-        ) : null}
-      </div>
       ) : null}
     </div>
   );
@@ -213,7 +247,10 @@ function OfflinePairing({ conn }: { conn: DropConnection }) {
         className="flex w-full items-center justify-between gap-2 text-left text-xs font-medium text-ink-2 transition-colors hover:text-ink"
       >
         {t({ zh: '高级 · 信令地址 / 离线配对', en: 'Advanced · Signaling address / offline pairing' })}
-        <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 text-ink-3 transition-transform duration-200', open && 'rotate-180')} aria-hidden="true" />
+        <ChevronDown
+          className={cn('h-3.5 w-3.5 shrink-0 text-ink-3 transition-transform duration-200', open && 'rotate-180')}
+          aria-hidden="true"
+        />
       </button>
       {open ? (
         <div className="mt-3 space-y-3">
@@ -255,7 +292,13 @@ function OfflinePairing({ conn }: { conn: DropConnection }) {
               {t({ zh: '扫码 / 粘贴加入', en: 'Scan / paste to join' })}
             </Button>
           </div>
-          <PasteBox label={{ zh: '已收到对方的配对信息？直接粘贴到这里（DTX…），自动加入', en: 'Got the peer\'s pairing info? Paste it here (DTX…) to join automatically' }} onSubmit={(text) => void conn.consumeSignal(text)} />
+          <PasteBox
+            label={{
+              zh: '已收到对方的配对信息？直接粘贴到这里（DTX…），自动加入',
+              en: "Got the peer's pairing info? Paste it here (DTX…) to join automatically",
+            }}
+            onSubmit={(text) => void conn.consumeSignal(text)}
+          />
         </div>
       ) : null}
     </div>
@@ -263,7 +306,7 @@ function OfflinePairing({ conn }: { conn: DropConnection }) {
 }
 
 /** 配对阶段（未连接时）的共享流程：互传与手机扫码页都用它建立同一条 WebRTC 通道。 */
-export function PairingFlow({ conn }: { conn: DropConnection }) {
+export function PairingFlow({ conn, children }: { conn: DropConnection; children: React.ReactNode }) {
   const { t } = useI18n();
   const [codeInput, setCodeInput] = useState('');
   const [passInput, setPassInput] = useState('');
@@ -280,77 +323,82 @@ export function PairingFlow({ conn }: { conn: DropConnection }) {
       {conn.error ? <ToolAlert tone="error" title={conn.error.message} hint={conn.error.hint} /> : null}
       {conn.pairingNotice ? <ToolAlert tone="info" title={conn.pairingNotice} /> : null}
 
-      {conn.phase === 'idle' ? (
-        <Panel title={t({ zh: '开始配对', en: 'Start pairing' })} bodyClassName="space-y-3">
-          <p className="text-sm text-ink-2">
-            {t({
-              zh: '一方生成 6 位取件码，另一方输入取件码或扫码接入；没有内网信令服务时会明确报错，可在下方「高级 · 离线配对」手动配对。',
-              en: 'One side generates a 6-digit pickup code; the other joins by typing it or scanning. Without LAN signaling the button reports the reason instead — pair manually under "Advanced · Offline pairing" below.',
-            })}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="primary" onClick={() => void conn.startAsInitiator()}>
-              <QrCode className="h-4 w-4" aria-hidden="true" />
-              {t({ zh: '生成取件码', en: 'Get a pickup code' })}
-            </Button>
-            <Button variant="secondary" onClick={conn.startCodeJoin}>
-              <Keyboard className="h-4 w-4" aria-hidden="true" />
-              {t({ zh: '输入取件码', en: 'Enter a pickup code' })}
-            </Button>
-          </div>
-        </Panel>
-      ) : null}
-
-      {conn.phase === 'entering-code' ? (
-        <Panel
-          title={t({ zh: '输入对方的取件码', en: 'Enter the peer\'s pickup code' })}
-          subtitle={t({ zh: '取件码 6 位数字 + 口令 4 位字符，都显示在对方屏幕上', en: 'The 6-digit code and 4-character passphrase are both shown on the peer\'s screen' })}
-          bodyClassName="space-y-3"
-        >
-          <form
-            className="flex flex-wrap items-center gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void conn.joinByCode(codeInput, passInput);
-            }}
-          >
-            <Input
-              value={codeInput}
-              onChange={(event) => setCodeInput(event.target.value.replace(/\D/g, '').slice(0, 6))}
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="123456"
-              aria-label={t({ zh: '取件码', en: 'Pickup code' })}
-              className="h-11 w-40 text-center font-mono text-xl tracking-[0.18em]"
-            />
-            <Input
-              value={passInput}
-              onChange={(event) => setPassInput(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4))}
-              autoComplete="off"
-              placeholder="口令"
-              aria-label={t({ zh: '房间口令', en: 'Room passphrase' })}
-              className="h-11 w-28 text-center font-mono text-xl tracking-[0.18em]"
-            />
-            <Button variant="primary" type="submit" disabled={codeInput.length !== 6 || passInput.length !== 4}>
-              {t({ zh: '接入', en: 'Join' })}
-            </Button>
-            <Button variant="ghost" size="sm" type="button" onClick={conn.cancelPairing}>
-              {t({ zh: '取消', en: 'Cancel' })}
-            </Button>
-          </form>
-          <p className="text-[11px] text-ink-3">
-            {t({
-              zh: '两台设备需打开同一个局域网服务；手机也可以直接扫对方的二维码。',
-              en: 'Both devices should open the same LAN service; phones can just scan the peer\'s QR code.',
-            })}
-          </p>
-        </Panel>
+      {conn.phase === 'idle' || conn.phase === 'entering-code' ? (
+        <div className="grid gap-4 md:grid-cols-2">
+          {children}
+          <Panel title={t({ zh: '接收文件', en: 'Receive files' })} bodyClassName="flex flex-col justify-center gap-5 p-6">
+            <div className="flex items-center gap-3">
+              <Keyboard className="h-10 w-10 rounded-xl bg-surface-2 p-2 text-ink-2" />
+              <div>
+                <p className="font-semibold">{t({ zh: '输入对方的取件码', en: 'Enter a pickup code' })}</p>
+                <p className="text-xs text-ink-3">
+                  {t({ zh: '也可以用手机相机扫描对方的配对二维码', en: 'Or scan the pairing QR with your phone camera' })}
+                </p>
+              </div>
+            </div>
+            <form
+              className="grid grid-cols-[3fr_2fr] gap-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void conn.joinByCode(codeInput, passInput);
+              }}
+            >
+              <Input
+                value={codeInput}
+                onPaste={(event) => {
+                  const pair = event.clipboardData
+                    .getData('text')
+                    .trim()
+                    .match(/^(\d{6})[\s-]*([a-z0-9]{4})$/i);
+                  if (pair) {
+                    event.preventDefault();
+                    setCodeInput(pair[1]);
+                    setPassInput(pair[2].toUpperCase());
+                  }
+                }}
+                onChange={(event) => setCodeInput(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="123456"
+                aria-label={t({ zh: '取件码', en: 'Pickup code' })}
+                className="h-11 min-w-0 w-full text-center font-mono text-xl tracking-[0.18em]"
+              />
+              <Input
+                value={passInput}
+                onChange={(event) =>
+                  setPassInput(
+                    event.target.value
+                      .toUpperCase()
+                      .replace(/[^A-Z0-9]/g, '')
+                      .slice(0, 4),
+                  )
+                }
+                autoComplete="off"
+                placeholder={t({ zh: '口令', en: 'Pass' })}
+                aria-label={t({ zh: '房间口令', en: 'Room passphrase' })}
+                className="h-11 min-w-0 w-full text-center font-mono text-xl tracking-[0.18em]"
+              />
+              <p className="col-span-2 text-xs text-ink-3">
+                {t({
+                  zh: '6 位数字 + 4 位口令，可一起粘贴到第一格',
+                  en: 'Paste both the 6 digits and 4-character passphrase in the first field.',
+                })}
+              </p>
+              <Button variant="primary" className="col-span-2" type="submit" disabled={codeInput.length !== 6 || passInput.length !== 4}>
+                {t({ zh: '连接设备', en: 'Connect' })}
+              </Button>
+            </form>
+          </Panel>
+        </div>
       ) : null}
 
       {conn.phase === 'waiting-phone' ? (
         <Panel
           title={t({ zh: '等待对方接入', en: 'Waiting for the peer' })}
-          subtitle={t({ zh: '对方输入下面的取件码 + 口令，或扫码打开链接，均可自动建立连接', en: 'The peer can type the code + passphrase below, or scan the QR, to connect automatically' })}
+          subtitle={t({
+            zh: '对方输入下面的取件码 + 口令，或扫码打开链接，均可自动建立连接',
+            en: 'The peer can type the code + passphrase below, or scan the QR, to connect automatically',
+          })}
           bodyClassName="p-4"
         >
           <div className="space-y-3">
@@ -371,7 +419,10 @@ export function PairingFlow({ conn }: { conn: DropConnection }) {
             ) : null}
             <QrCard
               signal={conn.mySignal}
-              hint={{ zh: '手机扫码免输入；两台电脑则把取件码和口令念给对方输入', en: 'Phones can scan instead of typing; on two computers just read out the code and passphrase' }}
+              hint={{
+                zh: '手机扫码免输入；两台电脑则把取件码和口令念给对方输入',
+                en: 'Phones can scan instead of typing; on two computers just read out the code and passphrase',
+              }}
               copyLabel={{ zh: '复制配对链接', en: 'Copy pairing link' }}
             />
             <div className="flex flex-wrap justify-center gap-2">
@@ -386,38 +437,67 @@ export function PairingFlow({ conn }: { conn: DropConnection }) {
       {conn.phase === 'waiting-answer' ? (
         <div className="grid gap-4 md:grid-cols-2">
           <Panel title={t({ zh: '第一步 · 把连接信息发给对方', en: 'Step 1 · Send your connection info to the peer' })} bodyClassName="p-4">
-            <QrCard signal={conn.mySignal} hint={{ zh: '手机可直接扫码；电脑端点「复制连接信息」发给对方粘贴，随后等待回执', en: 'Phones can scan directly; on another computer, use "Copy connection info", then wait for the reply' }} />
+            <QrCard
+              signal={conn.mySignal}
+              hint={{
+                zh: '手机可直接扫码；电脑端点「复制连接信息」发给对方粘贴，随后等待回执',
+                en: 'Phones can scan directly; on another computer, use "Copy connection info", then wait for the reply',
+              }}
+            />
           </Panel>
           <Panel title={t({ zh: '第二步 · 粘贴或扫描回执', en: 'Step 2 · Paste or scan the reply' })} bodyClassName="space-y-3">
             <Scanner active onResult={(text) => void conn.consumeSignal(text)} />
-            <PasteBox label={{ zh: '没有摄像头？把对方页面「复制连接信息」的内容粘贴到这里（DTX…）', en: 'No camera? Paste the peer\'s "Copy connection info" content here (DTX…)' }} onSubmit={(text) => void conn.consumeSignal(text)} />
+            <PasteBox
+              label={{
+                zh: '没有摄像头？把对方页面「复制连接信息」的内容粘贴到这里（DTX…）',
+                en: 'No camera? Paste the peer\'s "Copy connection info" content here (DTX…)',
+              }}
+              onSubmit={(text) => void conn.consumeSignal(text)}
+            />
           </Panel>
         </div>
       ) : null}
 
       {conn.phase === 'scanning-offer' ? (
-        <Panel title={t({ zh: '加入配对 · 扫描或粘贴发起方信息', en: 'Join pairing · scan or paste the initiator\'s info' })} bodyClassName="space-y-3">
+        <Panel
+          title={t({ zh: '加入配对 · 扫描或粘贴发起方信息', en: "Join pairing · scan or paste the initiator's info" })}
+          bodyClassName="space-y-3"
+        >
           <Scanner active onResult={(text) => void conn.consumeSignal(text)} />
-          <PasteBox label={{ zh: '或粘贴发起方的配对信息（DTX…）', en: 'Or paste the initiator\'s pairing info (DTX…)' }} onSubmit={(text) => void conn.consumeSignal(text)} />
+          <PasteBox
+            label={{ zh: '或粘贴发起方的配对信息（DTX…）', en: "Or paste the initiator's pairing info (DTX…)" }}
+            onSubmit={(text) => void conn.consumeSignal(text)}
+          />
         </Panel>
       ) : null}
 
       {conn.phase === 'waiting-scan' ? (
         <Panel title={t({ zh: '让发起方确认此回执', en: 'Have the initiator confirm this reply' })} bodyClassName="p-4">
-          <QrCard signal={conn.mySignal} hint={{ zh: '发起方扫码即可；若两台都是电脑，点「复制连接信息」把回执粘贴给发起方', en: 'The initiator can just scan; if both are computers, use "Copy connection info" and paste the reply back' }} />
+          <QrCard
+            signal={conn.mySignal}
+            hint={{
+              zh: '发起方扫码即可；若两台都是电脑，点「复制连接信息」把回执粘贴给发起方',
+              en: 'The initiator can just scan; if both are computers, use "Copy connection info" and paste the reply back',
+            }}
+          />
         </Panel>
       ) : null}
 
       {conn.phase === 'connecting' ? (
         <Panel title={t({ zh: '正在建立连接', en: 'Establishing connection' })} bodyClassName="p-4">
-          <p className="text-sm text-ink-2">{t({ zh: '正在协商点对点通道，请稍候…', en: 'Negotiating the peer-to-peer channel, please wait…' })}</p>
+          <p className="text-sm text-ink-2">
+            {t({ zh: '正在协商点对点通道，请稍候…', en: 'Negotiating the peer-to-peer channel, please wait…' })}
+          </p>
         </Panel>
       ) : null}
 
       {conn.phase === 'closed' ? (
         <Panel title={t({ zh: '连接已断开', en: 'Disconnected' })} bodyClassName="space-y-3">
           <p className="text-sm text-ink-2">
-            {t({ zh: '会话已结束。若传输中断，未完成的文件需要重新发送。', en: 'The session has ended. If a transfer was interrupted, unfinished files must be sent again.' })}
+            {t({
+              zh: '会话已结束。若传输中断，未完成的文件需要重新发送。',
+              en: 'The session has ended. If a transfer was interrupted, unfinished files must be sent again.',
+            })}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" onClick={() => void conn.startAsInitiator()}>
@@ -431,6 +511,7 @@ export function PairingFlow({ conn }: { conn: DropConnection }) {
         </Panel>
       ) : null}
 
+      {conn.phase !== 'idle' && conn.phase !== 'entering-code' && children}
       <OfflinePairing conn={conn} />
       <AdvancedPairing conn={conn} />
     </div>

@@ -48,7 +48,7 @@ export function Sidebar({ onNavigate, className, collapsed = false }: SidebarPro
   );
 
   return (
-    <aside className={cn('flex h-full flex-col overflow-y-auto overflow-x-hidden p-3', className)}>
+    <aside className={cn('glass-sidebar flex h-full flex-col overflow-y-auto overflow-x-hidden p-3', className)}>
       <nav
         aria-label={t({ zh: '工具分类', en: 'Tool categories' })}
         className="flex flex-col gap-0.5"
@@ -152,6 +152,7 @@ export function Sidebar({ onNavigate, className, collapsed = false }: SidebarPro
           const Icon = link.icon;
           return (
             <NavLink
+              end
               key={link.to}
               to={link.to}
               onClick={onNavigate}

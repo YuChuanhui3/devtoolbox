@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 const scope=vi.hoisted(()=>({host:document.createElement('section'),started:null as Promise<void>|null}));
-vi.mock('../native-workspaces/runtime.js',()=>({getScope:()=>scope,loadCloudSdk:()=>Promise.resolve()}));
+vi.mock('../native-workspaces/runtime.js',()=>({getScope:()=>scope}));
 vi.mock('../native-workspaces/whiteboard/main.js',()=>({mountWorkspace:async()=>{scope.host.innerHTML='<button>模板库</button>';}}));
 import { I18nProvider } from '@/i18n/I18nProvider';
 import WhiteboardTool from './WhiteboardTool';

@@ -84,10 +84,12 @@ let unicodeNames;
 function unicodeOf(glyph) {
   if (!unicodeNames) {
     unicodeNames = new Map();
-    const cp1252 = new TextDecoder('windows-1252');
+    // Some Node builds decode Windows-1252 as Latin-1. Map the C1 range explicitly.
+    const cp1252 = '€·‚ƒ„…†‡ˆ‰Š‹Œ·Ž··‘’“”•–—˜™š›œ·žŸ';
     WIN_ANSI_ENCODING.forEach((glyphName, code) => {
       if (!glyphName || unicodeNames.has(glyphName)) return;
-      const char = cp1252.decode(new Uint8Array([code]));
+      if ([0x81, 0x8d, 0x8f, 0x90, 0x9d].includes(code)) return;
+      const char = code >= 128 && code <= 159 ? cp1252[code - 128] : String.fromCharCode(code);
       if (
         char.codePointAt(0) >= 0x20 &&
         !(code >= 0x7f && code <= 0x9f && char.codePointAt(0) < 0xa0)

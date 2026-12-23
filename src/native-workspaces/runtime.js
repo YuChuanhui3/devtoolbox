@@ -90,16 +90,3 @@ export function getScope(name) {
   scopes.set(name,scope);
   return scope;
 }
-let sdkPromise;
-export function loadCloudSdk() {
-  if(globalThis.puter)return Promise.resolve();
-  return sdkPromise ||= new Promise(resolve=>{
-    const script=globalThis.document.createElement('script');
-    script.src='https://js.puter.com/v2/';script.async=true;
-    script.onload=()=>{globalThis.window.dispatchEvent(new Event('webtool-puter-ready'));resolve();};
-    script.onerror=()=>resolve();
-    globalThis.document.head.append(script);
-    // Local editing remains usable when the cloud SDK cannot be reached.
-    setTimeout(resolve,4000);
-  });
-}

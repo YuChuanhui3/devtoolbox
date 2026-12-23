@@ -1,3 +1,4 @@
+import { SendToTool } from '@/components/tool/SendToTool';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, FileCode2, Loader2, RefreshCw, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -170,6 +171,7 @@ export default function JsonToCodeTool({ input, setInput }: { input: string; set
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
           <SampleButton onClick={handleSample} />
           <ClearButton onClick={handleClear} />
+          <SendToTool text={displayCode} />
           <CopyButton text={displayCode} label={t({ zh: '复制代码', en: 'Copy code' })} />
           <DownloadButton
             filename={filename}

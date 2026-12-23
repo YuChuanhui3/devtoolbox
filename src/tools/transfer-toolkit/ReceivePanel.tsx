@@ -13,8 +13,8 @@ import { DqxResult, SessionProgress } from './DqxResult';
 import type { DqxSession } from '@/hooks/useDqxSession';
 
 const SCAN_HINT: L10n = {
-  zh: '可切到「截图/录屏回收」，用对方发来的帧截图或录屏逐帧解码',
-  en: 'Switch to "Salvage" to decode frame screenshots or a screen recording from the other side',
+  zh: '请允许摄像头访问后重试。',
+  en: 'Allow camera access and try again.',
 };
 
 interface ReceivePanelProps {
@@ -165,8 +165,8 @@ export function ReceivePanel({ active, session }: ReceivePanelProps) {
               hint={
                 stats.stalled
                   ? t({
-                      zh: '画面一直没到位：把页面切到前台、重新点「开始扫码」；仍无解就改用截图/录屏回收。',
-                      en: 'The picture never arrived: bring this tab to the foreground and start again, or fall back to screenshot salvage.',
+                      zh: '画面一直没到位：把页面切到前台、重新点「开始扫码」。',
+                      en: 'The picture never arrived: bring this tab to the foreground and start again.',
                     })
                   : t({
                       zh: '通常是离得太远、对不上焦或屏幕太暗：靠近一些让码占满取景框，或对端点「放映」把码放大，再试自动对焦。',

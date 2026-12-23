@@ -35,8 +35,7 @@ import { addNote, listNotes, editNote, NOTE_SIZE } from './core/notes.js';
 import { pageSpeechText, speechChunks } from './core/speech.js';
 import { createOutlinePanel, destinationPage, destinationTarget } from './outline.js';
 import { createCommentsPanel } from './comments.js';
-import { appsButton } from './apps-panel.js';
-import { userMenuSlot } from './user-menu.js';
+
 import { createAttachmentsPanel, createLayersPanel } from './side-panels.js';
 import { createSignaturesPanel, createSignatureBar } from './signatures-panel.js';
 import { chooseDigitalId, signatureDetailsDialog } from './digital-id-dialog.js';
@@ -122,7 +121,7 @@ import {
   formatBytes,
   contrastInk,
 } from './lib/ui.js';
-import * as P from './lib/puter.js';
+
 import { waitFor } from './lib/abort.js';
 import {
   safeName,
@@ -209,17 +208,15 @@ export function createEditor({
   root,
   session,
   name,
-  path,
-  remote: initialRemote = null,
+
   // The new, empty PDF the app opens with (or New blank PDF), rather than a file.
   blank = false,
   settings,
   getUser,
-  signedOut = () => false,
-  signIn,
+
   goHome,
   onOpen,
-  onOpenCloud,
+
   onNew,
   onOpenBytes = null,
   shortcuts,
@@ -269,13 +266,8 @@ export function createEditor({
     matchedQuery = '',
     searchResults = [], // pages with matches, in order: { page, count }
     activeMatch = -1; // index of the current match across the document
-  // The cloud file as it was last read or written here: saving checks it is still that file.
-  let remote = initialRemote;
-  let cloudRevision = path ? session.revision : null,
-    downloadedRevision = null,
-    downloading = false,
-    saveController = null,
-    saveGeneration = 0;
+
+  let downloadedRevision = null, downloading = false;
   // Keep the decrypted working copy private; the authenticated role gates editor actions
   // and the original encryption follows every exported PDF until its owner changes it.
   let protection = initialProtection,
@@ -375,7 +367,7 @@ export function createEditor({
       try {
         return await fn(...args);
       } catch (e) {
-        if (destroyed || P.isSignInCancelled(e)) return;
+        if (destroyed) return;
         toast(e.message || 'This action could not be completed.', { error: true });
       }
     };
@@ -406,54 +398,9 @@ export function createEditor({
       const next = await promptText('Name this PDF', 'File name', name.replace(/\.pdf$/i, ''));
       const nextName = next && safeName(next);
       if (!nextName || nextName === name || destroyed) return;
-      // A PDF in Puter belongs to the signed-in account; settle a pending account check first.
-      // Its path is cleared if that account ended, and the PDF is then renamed here alone.
-      if (path && !getUser()) await signIn();
-      if (destroyed) return;
-      if (path) {
-        if (saving || busy || !getUser())
-          throw new Error('The file could not be renamed right now. Try again in a moment.');
-        // A PDF saved in Puter is renamed where it is, as the file manager would: saving it
-        // under a new name used to leave the old file behind beside a second copy.
-        saveGeneration++;
-        saving = true;
-        activity = 'Renaming…';
-        updateStatus();
-        const renaming = path;
-        try {
-          const item = P.fileInfo(await P.renameFile(renaming, nextName));
-          if (destroyed || path !== renaming) return;
-          path = item?.path || `${renaming.slice(0, renaming.lastIndexOf('/') + 1)}${nextName}`;
-          name = item?.name || nextName;
-          // A rename can stamp the file anew; its contents are still the ones this PDF knows.
-          if (remote) {
-            const renamed = item?.modified
-              ? item
-              : P.canStat() && (await P.statFile(path).catch(() => null));
-            if (destroyed) return;
-            remote = renamed ? { ...renamed, size: remote.size } : null;
-          }
-          toast(`Renamed to ${name}.`);
-        } catch (error) {
-          if (destroyed) return;
-          if (P.isConnectionFailure(error)) throw error;
-          const reason = error?.message || error?.error?.message;
-          throw new Error(
-            /exist/i.test(reason || '') || error?.code === 'item_with_same_name_exists'
-              ? `A file named ${nextName} is already in that folder. Choose another name.`
-              : `The file could not be renamed${reason ? `: ${reason.replace(/\.$/, '')}` : ''}.`,
-          );
-        } finally {
-          activity = null;
-          saving = false;
-          if (!destroyed) updateStatus();
-        }
-        return;
-      }
-      saveGeneration++;
+
       name = nextName;
-      path = null;
-      remote = null;
+
       session.savedRevision = -1;
       updateStatus();
     }),
@@ -470,12 +417,7 @@ export function createEditor({
   );
   /** A tooltip naming a command and its shortcut, as this platform writes it. */
   const withShortcut = (label, spec) => `${label} (${formatShortcut(spec)})`;
-  const saveButton = button(
-    'Save to Puter',
-    'Cloud',
-    safe(() => save()),
-    'btn primary',
-  );
+
   const undoButton = stepButton(
     'Undo',
     'Undo2',
@@ -2394,9 +2336,9 @@ export function createEditor({
             'div',
             { class: 'header-right' },
             menuButton,
-            appsButton(),
+
             iconButton('Settings', 'Settings2', settings),
-            userMenuSlot(),
+
           ),
         ),
       ),
@@ -2418,8 +2360,8 @@ export function createEditor({
             safe(() => downloadPdf()),
             {
               class: 'icon-btn download-btn',
-              // When Puter opened the app the shortcut saves to another folder instead.
-              ...(!P.launchedByPuter() && { title: withShortcut('Download', 'Mod+Shift+S') }),
+
+              ...({ title: withShortcut('Download', 'Mod+Shift+S') }),
             },
           ),
           iconButton(
@@ -2434,7 +2376,7 @@ export function createEditor({
               title: withShortcut('Print file', 'Mod+P'),
             },
           ),
-          saveButton,
+
         ),
       ),
       pageForms.error,
@@ -2567,7 +2509,7 @@ export function createEditor({
     const title = `${unsaved ? '* ' : ''}${shownTitle || name} · PDF Editor`;
     if (document.title !== title) document.title = title;
     // The desktop window shows the file, marked while it has unsaved changes, as its neighbours do.
-    P.setWindowTitle(`${unsaved ? '● ' : ''}${name}`);
+
     protectionBadge.hidden = !protection;
     if (tool === 'select' && !access().owner)
       setText(
@@ -2595,19 +2537,12 @@ export function createEditor({
             ? 'Opening PDF…'
             : unsaved
               ? 'Unsaved changes'
-              : path && cloudRevision === session.revision
-                ? 'Saved to Puter'
-                : downloadedRevision === session.revision
-                  ? 'Downloaded'
-                  : 'Local file',
+              : downloadedRevision === session.revision
+                ? 'Downloaded'
+                : 'Local file',
     );
     saveStatus.title = saveStatus.textContent;
-    saveButton.disabled = saving || busy;
-    // Without a session the button says what saving needs first.
-    const saveLabel = signedOut() ? 'Sign in to save' : path ? 'Save' : 'Save to Puter';
-    setText(saveButton.querySelector('span'), saveLabel);
-    saveButton.setAttribute('aria-label', saveLabel);
-    saveButton.title = withShortcut(saveLabel, 'Mod+S');
+
     nameButton.disabled = busy || saving;
     centerButton.disabled = busy || !pageReady;
     highlightButton.disabled = busy || !pageReady || !(highlightSelection || highlightCaptureTimer);
@@ -3537,7 +3472,7 @@ export function createEditor({
     !textEdit &&
     !noteEdit &&
     !e.target.isContentEditable &&
-    !/input|textarea|select|button|puter-user-menu/i.test(e.target.tagName) &&
+    !/input|textarea|select|button/i.test(e.target.tagName) &&
     !document.querySelector('dialog[open]');
   const onSpace = (e) => {
     if (e.code !== 'Space') return;
@@ -6958,178 +6893,9 @@ export function createEditor({
     String(error?.message || error?.error?.message || (typeof error === 'string' ? error : ''))
       .trim()
       .replace(/\.$/, '');
-  /**
-   * Before a save replaces the cloud file this PDF came from, check it is still that file as
-   * it was read or last written here. Someone may have saved it since from another window or
-   * device, or moved, renamed, or deleted it. A file that moved is followed (it keeps its id);
-   * anything else is put to the reader, since overwriting would quietly lose someone's work.
-   * Resolves `{ path, name }` to write, null to save a new copy instead, or false to stop.
-   */
-  async function confirmDestination(target, signal) {
-    const here = { path: target, name };
-    if (!remote?.modified || !P.canStat()) return here;
-    const look = (what) =>
-      waitFor(() => P.statFile(what), signal).catch((error) => {
-        if (signal.aborted) throw error;
-        // A check that cannot be made is no reason to refuse the save: the write itself
-        // reports a real failure.
-        return undefined;
-      });
-    let file = await look(target),
-      moved = false;
-    if (file === undefined) return here;
-    if (!file && remote.uid) {
-      const found = await look({ uid: remote.uid });
-      if (found && !found.dir && !P.inTrash(found.path) && /\.pdf$/i.test(found.name)) {
-        file = found;
-        moved = true;
-      }
-    }
-    if (destroyed) return false;
-    if (!file) {
-      const choice = await choose(
-        'This PDF was moved or deleted',
-        `${name} is no longer where it was opened from in your Puter cloud. Your changes are still here: save them as a new file, or put the file back where it was.`,
-        [
-          ['Keep editing', 'cancel'],
-          ['Put it back', 'restore'],
-          ['Save as a new file', 'copy', 'btn primary'],
-        ],
-      );
-      return choice === 'restore' ? here : choice === 'copy' ? null : false;
-    }
-    // A move or rename can restamp the file without changing it; only its size tells then.
-    const changed = file.size !== remote.size || (!moved && file.modified > remote.modified);
-    if (!changed) return { path: file.path, name: file.name };
-    const choice = await choose(
-      'This PDF changed elsewhere',
-      `${file.name} was saved in your Puter cloud after you opened it here, perhaps in another window or on another device. Replace that version with yours, or keep both by saving yours as a new file.`,
-      [
-        ['Keep editing', 'cancel'],
-        ['Replace it', 'replace', 'btn danger'],
-        ['Save as a new file', 'copy', 'btn primary'],
-      ],
-    );
-    return choice === 'replace'
-      ? { path: file.path, name: file.name }
-      : choice === 'copy'
-        ? null
-        : false;
-  }
-  /**
-   * A failed write as an Error to show. The SDK rejects with plain objects too, at times with
-   * the reason nested inside, which the generic message would otherwise replace.
-   */
-  function saveFailure(error) {
-    if (error instanceof Error || P.isSignInCancelled(error)) return error;
-    const reason = reasonOf(error);
-    return new Error(`Puter could not save ${name}${reason ? `: ${reason}` : ''}.`);
-  }
-  /** After a failed write to an existing file: whether to keep the changes as a new file. */
-  async function offerCopy(error) {
-    const reason = reasonOf(error);
-    return (
-      (await choose(
-        'This PDF could not be saved',
-        `Puter could not save ${name}${reason ? ` (${reason})` : ''}. Your changes are still here. Save them as a new file in your PDF Editor folder instead?`,
-        [
-          ['Keep editing', 'cancel'],
-          ['Save as a new file', 'copy', 'btn primary'],
-        ],
-      )) === 'copy'
-    );
-  }
-  /** The file as just written, for the next save's check; null when it cannot be described. */
-  async function written(item, filePath, size, signal) {
-    const info = P.fileInfo(item);
-    if (info?.modified) return { ...info, size };
-    if (!P.canStat()) return null;
-    const file = await waitFor(() => P.statFile(info?.path || filePath), signal).catch((error) => {
-      if (signal?.aborted) throw error;
-      return null;
-    });
-    return file?.modified ? { ...file, size } : null;
-  }
-  let runningSave = null;
-  function save(asCopy = false) {
-    if (saving) return;
-    return (runningSave = saveNow(asCopy));
-  }
-  async function saveNow(asCopy) {
-    const token = ++saveGeneration;
-    const controller = (saveController = new AbortController());
-    const { signal } = controller;
-    const priorFocus = document.activeElement;
-    // Claimed before the first await: settling drafts takes a turn of the event loop, and a
-    // second press in that turn (a double click, or the shortcut twice) would otherwise write
-    // the file a second time, which for a new file means a second, deduplicated copy of it.
-    saving = true;
-    updateStatus();
-    try {
-      // A save asked for during a page operation (the shortcut, or leaving) goes after it.
-      await waitFor(idle, signal);
-      if (destroyed || token !== saveGeneration) return;
-      await waitFor(finishDrafts, signal);
-      if (destroyed || token !== saveGeneration) return;
-      const revision = session.revision,
-        savedProtection = protection;
-      let targetName = name,
-        targetPath = asCopy ? null : path;
-      const bytes = await waitFor(exportBytes, signal);
-      if (destroyed || token !== saveGeneration) return;
-      if (!getUser()) await waitFor(() => signIn(signal), signal);
-      if (destroyed || token !== saveGeneration) return;
-      const current = () => !destroyed && token === saveGeneration && !signal.aborted;
-      if (targetPath) {
-        const destination = await confirmDestination(targetPath, signal);
-        if (!current() || destination === false) return;
-        targetPath = destination?.path ?? null;
-        if (destination) targetName = destination.name;
-      }
-      let item;
-      try {
-        item = await waitFor(() => P.saveFile(targetName, bytes, targetPath), signal);
-      } catch (error) {
-        // An existing file that cannot be written (shared to view only, its folder gone) need
-        // not cost the changes: offer to keep them as a new file in the app's own folder.
-        // Without a connection a new file could not be written either.
-        if (!targetPath || !current() || P.isConnectionFailure(error)) throw saveFailure(error);
-        if (!(await offerCopy(error)) || !current()) return;
-        targetPath = null;
-        item = await waitFor(() => P.saveFile(targetName, bytes, null), signal).catch((e) => {
-          throw saveFailure(e);
-        });
-      }
-      if (!getUser()) await waitFor(() => signIn(signal), signal);
-      if (!destroyed && token === saveGeneration) {
-        const created = !targetPath;
-        path = item?.path || targetPath || `${P.FOLDER}/${item?.name || targetName}`;
-        name = item?.name || path.split('/').pop() || targetName;
-        session.markSaved(revision);
-        cloudRevision = revision;
-        if (protection === savedProtection) protectionDirty = false;
-        remote = await written(item, path, bytes.length, signal);
-        if (destroyed || token !== saveGeneration) return;
-        toast(created ? `Saved to Puter as ${name}.` : 'PDF saved to Puter.');
-      }
-    } catch (error) {
-      if (!signal.aborted) throw error;
-    } finally {
-      if (saveController === controller) {
-        saveController = null;
-        saving = false;
-        if (!destroyed) {
-          updateStatus();
-          // Disabling the save control can drop keyboard focus while drafts are committed.
-          if (document.activeElement === document.body && priorFocus?.isConnected)
-            priorFocus.focus({ preventScroll: true });
-        }
-      }
-    }
-  }
-  /** A file name for part of this PDF: its name, already trimmed to leave room, then `suffix`. */
+
   const exportName = (suffix) => `${safeName(name).replace(/\.pdf$/i, '')}${suffix}.pdf`;
-  /** The bytes that leave the editor: the working copy, encrypted when a password is set. */
+
   async function exportBytes(bytes = session.bytes.slice(), savedProtection = protection) {
     const output = savedProtection ? await protectPdf(bytes, savedProtection) : bytes;
     if (output.length > MAX_FILE_SIZE)
@@ -7164,11 +6930,10 @@ export function createEditor({
       if (destroyed) return;
       download(bytes, name);
       downloadedRevision = revision;
-      // For a file kept in Puter a download is a copy: the Puter file still lacks the changes.
-      if (!path) {
-        session.markSaved(revision);
-        if (protection === savedProtection) protectionDirty = false;
-      }
+
+      session.markSaved(revision);
+      if (protection === savedProtection) protectionDirty = false;
+
       toast(protection ? 'Password-protected PDF downloaded.' : 'PDF downloaded.');
     } finally {
       downloading = false;
@@ -7228,52 +6993,7 @@ export function createEditor({
         : 'The password is removed when you download or save.',
     );
   }
-  async function saveAs() {
-    if (saving) return;
-    const token = ++saveGeneration;
-    await idle();
-    if (saving || destroyed || token !== saveGeneration) return;
-    await finishDrafts();
-    if (destroyed || token !== saveGeneration) return;
-    if (!getUser()) await signIn();
-    if (destroyed || token !== saveGeneration) return;
-    const revision = session.revision,
-      savedProtection = protection;
-    let size = 0;
-    // A cancelled Puter save picker can remain pending. Never lock the editor on it.
-    exportBytes()
-      .then(async (bytes) => {
-        // Encryption can finish after a rename, replacement, or newer save. Do not open
-        // an obsolete picker (or suggest the newer working copy's name for older bytes).
-        if (destroyed || token !== saveGeneration) return;
-        if (!getUser()) await signIn();
-        if (destroyed || token !== saveGeneration) return;
-        size = bytes.length;
-        return P.saveAs(name, bytes);
-      })
-      .then(async (item) => {
-        if (destroyed || token !== saveGeneration || !item) return;
-        if (!getUser()) await signIn();
-        if (destroyed || token !== saveGeneration) return;
-        path = item.path || path;
-        name = item.name || name;
-        session.markSaved(revision);
-        cloudRevision = revision;
-        if (protection === savedProtection) protectionDirty = false;
-        // The picker wrote a new file: later saves check that one, not the file opened before.
-        remote = null;
-        updateStatus();
-        toast(`Saved to Puter as ${name}.`);
-        const savedPath = path;
-        const info = await written(item, savedPath, size);
-        if (!destroyed && token === saveGeneration && path === savedPath) remote = info;
-      })
-      .catch((e) => {
-        // A refusal says why; only a rejection without any reason reads as a cancel.
-        if (!destroyed && token === saveGeneration)
-          toast(reasonOf(e) ? saveFailure(e).message : 'Save cancelled.', { error: true });
-      });
-  }
+
   /* ---------- Menus ---------- */
   /** A page operation first settles any open draft, as navigation and saving do. */
   const pageAction = (fn) =>
@@ -7492,11 +7212,7 @@ export function createEditor({
                 glyph: 'FolderOpen',
                 onSelect: () => onOpen(),
               },
-              onOpenCloud && {
-                label: 'From Puter…',
-                glyph: 'Cloud',
-                onSelect: () => onOpenCloud(),
-              },
+
             ],
           },
           {
@@ -8323,44 +8039,16 @@ export function createEditor({
   }
   // Menus are built as they open, so every disabled and checked state is current.
   function fileItems(folded) {
-    const cloud = saving || busy;
-    // When Puter opened the app (a desktop window, or a tab from the dashboard) the shortcuts
-    // belong to the cloud, where its files are: Open browses Puter and Save As chooses a Puter
-    // folder. Elsewhere they use this device.
-    const desktop = P.launchedByPuter() && !!onOpenCloud;
+
     return [
       { label: 'New blank PDF', icon: 'FilePlus2', onSelect: onNew },
-      desktop
-        ? { label: 'Open from Puter…', icon: 'Cloud', shortcut: 'Mod+O', onSelect: onOpenCloud }
-        : { label: 'Open…', icon: 'FolderOpen', shortcut: 'Mod+O', onSelect: onOpen },
-      desktop
-        ? { label: 'Open from this device…', icon: 'FolderOpen', onSelect: onOpen }
-        : onOpenCloud && { label: 'Open from Puter…', icon: 'Cloud', onSelect: onOpenCloud },
-      { separator: true },
-      {
-        label: signedOut() ? 'Sign in to save' : path ? 'Save' : 'Save to Puter',
-        icon: 'CloudUpload',
-        shortcut: 'Mod+S',
-        disabled: cloud,
-        onSelect: safe(() => save()),
-      },
-      {
-        label: 'Save a copy to Puter',
-        icon: 'Copy',
-        disabled: cloud,
-        onSelect: safe(() => save(true)),
-      },
-      {
-        label: 'Save to another Puter folder…',
-        icon: 'FolderInput',
-        ...(desktop && { shortcut: 'Mod+Shift+S' }),
-        disabled: cloud,
-        onSelect: safe(saveAs),
-      },
+
+      { label: 'Open…', icon: 'FolderOpen', shortcut: 'Mod+O', onSelect: onOpen },
+
       {
         label: 'Download',
         icon: 'Download',
-        ...(!desktop && { shortcut: 'Mod+Shift+S' }),
+        shortcut: 'Mod+S',
         disabled: busy,
         onSelect: safe(downloadPdf),
       },
@@ -8609,7 +8297,7 @@ export function createEditor({
         onSelect: () => navigateBy(1),
       },
       { separator: true },
-      { label: 'Appearance and account…', icon: 'Settings2', onSelect: settings },
+      { label: 'Appearance…', icon: 'Settings2', onSelect: settings },
       shortcuts && { label: 'Keyboard shortcuts…', icon: 'Keyboard', onSelect: shortcuts },
     ];
   }
@@ -13305,8 +12993,7 @@ export function createEditor({
   function onKey(e) {
     // Native dialogs own the keyboard while open, including Escape.
     if (e.isComposing || document.querySelector('dialog[open]')) return;
-    // So does puter.js's user menu: keys from its shadow root arrive as the element's.
-    if (e.target.closest?.('puter-user-menu')) return;
+
     if (e.key === 'Escape' && closeOverlaidPanel(e.target)) {
       e.preventDefault();
       return;
@@ -13392,9 +13079,8 @@ export function createEditor({
         ));
     if (modifier && key === 's') {
       e.preventDefault();
-      // When Puter opened the app, Save As chooses a folder in the cloud; elsewhere it downloads.
-      if (e.shiftKey) safe(P.launchedByPuter() ? saveAs : downloadPdf)();
-      else safe(() => save())();
+
+      safe(downloadPdf)();
     } else if (modifier && key === 'f') {
       e.preventDefault();
       openSearch();
@@ -13646,7 +13332,7 @@ export function createEditor({
     window.removeEventListener('keydown', onSpace);
     window.removeEventListener('keyup', onSpace);
     window.removeEventListener('blur', releaseSpace);
-    saveController?.abort();
+
     cancelTextSelection();
     dialogController.abort();
     printNotice.remove();
@@ -13741,32 +13427,11 @@ export function createEditor({
         pageImages.dirty
       );
     },
-    updateAccount: ({ resetCloud = false } = {}) => {
-      if (resetCloud) {
-        // Cloud destinations and pending saves belong to the account that chose them.
-        // A later sign-in starts with a new copy, leaving local content and history available.
-        saveGeneration++;
-        // SDK writes and encryption have no cancellation API. Stop waiting so an ended
-        // account cannot leave the retained document locked behind its pending save.
-        saveController?.abort();
-        path = null;
-        remote = null;
-        cloudRevision = null;
-      }
-      updateStatus();
-    },
+
     get name() {
       return name;
     },
-    // Leaving asks to save; one already under way is awaited, and its own caller reports a
-    // failure. The caller then checks `dirty` to see whether the PDF was saved.
-    save: () =>
-      saving
-        ? Promise.resolve(runningSave).then(
-            () => {},
-            () => {},
-          )
-        : save(),
+
     destroy,
   };
 }
